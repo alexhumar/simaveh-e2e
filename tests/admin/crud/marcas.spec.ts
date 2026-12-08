@@ -1,0 +1,180 @@
+import { expect, test } from '../../../src/fixtures';
+import { crearCategoriaMarca, crearGrupoModelo, crearMarca } from '../../../src/api/fabricas';
+import { unico } from '../../../src/datos';
+import { entidad, textoGuardado, textoNuevo } from '../../../src/entidades';
+import { elegirEnBuscador, idDelDetalle, notificacion } from '../../../src/paginas/controles';
+import { PaginaDetalle } from '../../../src/paginas/detalle';
+import { PaginaFormulario } from '../../../src/paginas/formulario';
+import { PaginaListado } from '../../../src/paginas/listado';
+
+const MARCAS = entidad('Marcas');
+
+// Entidad con un campo de texto y una coleccion (Categorías) que se agrega y quita desde el detalle.
+test.describe('Marcas: CRUD y colección', () => {
+  test('alta, edición y baja desde la interfaz', async ({ page, apiAdmin }) => {
+    const nombre = unico('Marca');
+    const listado = new PaginaListado(page, MARCAS);
+    await listado.ir();
+    await listado.botonNuevo.click();
+
+    const form = new PaginaFormulario(page, MARCAS);
+    await expect(form.titulo).toHaveText(textoNuevo(MARCAS));
+    await form.completarTexto('Nombre', `  ${nombre}  `);
+    await form.guardar.click();
+    await expect(notificacion(page, textoGuardado(MARCAS, 'cread'))).toBeVisible();
+    const id = await idDelDetalle(page, MARCAS.slug);
+
+    const detalle = new PaginaDetalle(page, MARCAS);
+    await expect(detalle.titulo).toHaveText(nombre); // Los espacios se recortan.
+    await expect(detalle.valor('Nombre')).toHaveText(nombre);
+    await expect(detalle.valor('Id')).toHaveText(new Intl.NumberFormat('es-AR').format(id));
+    expect((await apiAdmin.obtener('Marcas', id)).Nombre).toBe(nombre);
+
+    await detalle.editar.click();
+    await expect(form.titulo).toHaveText('Editar marca');
+    await expect(form.texto('Nombre')).toHaveValue(nombre);
+    const nuevoNombre = unico('Marca editada');
+    await form.completarTexto('Nombre', nuevoNombre);
+    await form.guardar.click();
+    await expect(notificacion(page, textoGuardado(MARCAS, 'actualizad'))).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/marcas/${id}$`));
+    await expect(detalle.titulo).toHaveText(nuevoNombre);
+
+    const dialogo = await detalle.eliminar.click().then(() => page.getByRole('dialog', { name: 'Eliminar marca' }));
+    await expect(dialogo).toContainText(`¿Eliminar ${nuevoNombre}? Esta acción no se puede deshacer.`);
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialogo).toBeHidden();
+
+    await detalle.eliminarConfirmando();
+    await expect(notificacion(page, textoGuardado(MARCAS, 'eliminad'))).toBeVisible();
+    await expect(page).toHaveURL(/\/marcas$/);
+    expect((await apiAdmin.obtenerRespuesta('Marcas', id)).status()).toBe(404);
+  });
+
+  test('cancelar el alta vuelve al listado sin crear nada', async ({ page, apiAdmin }) => {
+    const nombre = unico('Marca cancelada');
+    const form = new PaginaFormulario(page, MARCAS);
+    await form.irAlta();
+    await form.completarTexto('Nombre', nombre);
+    await form.cancelar.click();
+    await expect(page).toHaveURL(/\/marcas$/);
+    expect(await apiAdmin.contar('Marcas', `Nombre eq '${nombre}'`)).toBe(0);
+  });
+
+  test('un error de validación de la API se muestra en "No se pudo guardar"', async ({ page }) => {
+    const form = new PaginaFormulario(page, MARCAS);
+    await form.irAlta();
+    // El contrato no marca Nombre como obligatorio: lo rechaza la API.
+    await form.guardar.click();
+    await expect(form.errorGuardar).toBeVisible();
+    await expect(form.errorGuardar).toContainText('Nombre');
+    await expect(page).toHaveURL(/\/marcas\/nueva$/);
+  });
+
+  test('agregar y quitar elementos de una colección desde el detalle', async ({ page, apiAdmin }) => {
+    const categoria = await crearCategoriaMarca(apiAdmin);
+    const marca = await crearMarca(apiAdmin);
+    const detalle = new PaginaDetalle(page, entidad('CategoriasMarca'));
+    await detalle.ir(categoria.Id);
+    await detalle.esperarCarga();
+
+    const marcas = detalle.coleccion('Marcas');
+    await expect(marcas.total).toHaveText('0');
+    await expect(marcas.vacia).toBeVisible();
+    await expect(marcas.agregar).toBeDisabled();
+
+    await marcas.agregarElemento(String(marca.Nombre));
+    await expect(marcas.total).toHaveText('1');
+    await expect(marcas.elemento(String(marca.Nombre))).toHaveAttribute('href', `/marcas/${marca.Id}`);
+    expect(await apiAdmin.listar(`CategoriasMarca(${categoria.Id})/Marcas`)).toHaveLength(1);
+
+    // El selector excluye los ya agregados.
+    await marcas.buscador.fill(String(marca.Nombre));
+    await expect(page.getByRole('listbox').getByText('Sin resultados')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Quitar desde el otro lado de la relacion (Marca -> Categorías).
+    const detalleMarca = new PaginaDetalle(page, MARCAS);
+    await detalleMarca.ir(marca.Id);
+    const categorias = detalleMarca.coleccion('Categorías');
+    await expect(categorias.total).toHaveText('1');
+    await categorias.quitar(String(categoria.Nombre));
+    await expect(categorias.total).toHaveText('0');
+    await expect(categorias.vacia).toBeVisible();
+    expect(await apiAdmin.listar(`Marcas(${marca.Id})/Categorias`)).toHaveLength(0);
+  });
+
+  test('agregar una categoría desde el detalle de la marca', async ({ page, apiAdmin }) => {
+    test.fail(
+      true,
+      'BUG API: MarcasController.CreateRef compara navigationProperty con el nombre del entity set ("CategoriasMarca") ' +
+        'en lugar del de la navegación ("Categorias"), así que POST Marcas(k)/Categorias/$ref responde 501.',
+    );
+    const marca = await crearMarca(apiAdmin);
+    const categoria = await crearCategoriaMarca(apiAdmin);
+    const detalle = new PaginaDetalle(page, MARCAS);
+    await detalle.ir(marca.Id);
+    await detalle.coleccion('Categorías').agregarElemento(String(categoria.Nombre));
+  });
+
+  test('si la API rechaza agregar a la colección, avisa con una notificación roja', async ({ page, apiAdmin }) => {
+    const categoria = await crearCategoriaMarca(apiAdmin);
+    const marca = await crearMarca(apiAdmin);
+    await page.route('**/simaveh/CategoriasMarca(*)/Marcas/$ref', (route) =>
+      route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify(['Relación rechazada (e2e).']),
+      }),
+    );
+    const detalle = new PaginaDetalle(page, entidad('CategoriasMarca'));
+    await detalle.ir(categoria.Id);
+    const marcas = detalle.coleccion('Marcas');
+    await elegirEnBuscador(page, marcas.buscador, String(marca.Nombre));
+    await marcas.agregar.click();
+    const aviso = notificacion(page, 'No se pudo actualizar la relación');
+    await expect(aviso).toBeVisible();
+    await expect(aviso).toContainText('Relación rechazada (e2e).');
+    await expect(marcas.total).toHaveText('0');
+  });
+
+  test('la colección se pagina de a 10 y al quitar el último de una página pasa a la anterior', async ({
+    page,
+    apiAdmin,
+  }) => {
+    const categoria = await crearCategoriaMarca(apiAdmin);
+    // Una categoria con 11 marcas.
+    const nombres: string[] = [];
+    for (let i = 0; i < 11; i++) {
+      const marca = await crearMarca(apiAdmin, unico(`Marca ${String(i).padStart(2, '0')}`));
+      nombres.push(String(marca.Nombre));
+      await apiAdmin.agregar('CategoriasMarca', categoria.Id, 'Marcas', 'Marcas', marca.Id);
+    }
+    const detalle = new PaginaDetalle(page, entidad('CategoriasMarca'));
+    await detalle.ir(categoria.Id);
+    const marcas = detalle.coleccion('Marcas');
+    await expect(marcas.total).toHaveText('11');
+    await expect(marcas.tarjeta.getByRole('link')).toHaveCount(10);
+
+    await marcas.tarjeta.getByRole('button', { name: '2', exact: true }).click();
+    await expect(marcas.tarjeta.getByRole('link')).toHaveCount(1);
+    const ultimo = (await marcas.tarjeta.getByRole('link').innerText()).trim();
+    await marcas.quitar(ultimo);
+    await expect(marcas.total).toHaveText('10');
+    await expect(marcas.tarjeta.getByRole('link')).toHaveCount(10);
+  });
+
+  test('si la API rechaza la baja, el error se muestra en el modal', async ({ page, apiAdmin }) => {
+    // Una marca referenciada por un grupo de modelo no se puede borrar.
+    const marca = await crearMarca(apiAdmin);
+    await crearGrupoModelo(apiAdmin, marca.Id);
+    const detalle = new PaginaDetalle(page, MARCAS);
+    await detalle.ir(marca.Id);
+    await detalle.esperarCarga();
+    const dialogo = await detalle.eliminarConfirmando();
+    await expect(dialogo.getByRole('alert')).toBeVisible();
+    await expect(dialogo).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/marcas/${marca.Id}$`));
+    expect((await apiAdmin.obtenerRespuesta('Marcas', marca.Id)).status()).toBe(200);
+  });
+});
