@@ -112,8 +112,8 @@ test.describe('Servicios de reparadores (Administrador)', () => {
   test('asignar el vehículo de un servicio desde el formulario', async ({ page, apiAdmin }) => {
     test.fail(
       true,
-      'BUG API: ServiciosReparadoresController.CreateRef compara navigationProperty ("Vehiculo") con el nombre de ' +
-        'colección del tipo Vehiculo, así que PUT ServiciosReparadores(k)/Vehiculo/$ref responde 501.',
+      'D-002 (specs/defectos.md): PUT ServiciosReparadores(k)/Vehiculo/$ref responde 501 ' +
+        '(ServiciosReparadoresController.CreateRef compara "Vehiculo" con el nombre de colección del tipo Vehiculo).',
     );
     const auto = await crearAutomovil(apiAdmin);
     const servicio = await crearServicio(apiAdmin, (await crearAutomovil(apiAdmin)).Id);

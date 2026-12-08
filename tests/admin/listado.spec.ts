@@ -132,8 +132,12 @@ test.describe('Listado', () => {
     await expect(page).not.toHaveURL(/tam=/);
   });
 
-  test.fixme('50 y 100 filas por página muestran esa cantidad de registros', async ({ page }) => {
-    // Pendiente conocido (simaveh-ui/specs/pendientes.md): la API devuelve a lo sumo 25 elementos por respuesta.
+  test('50 filas por página muestran esa cantidad de registros', async ({ page }) => {
+    test.fail(
+      true,
+      'D-004 (specs/defectos.md): la API devuelve a lo sumo 25 elementos por respuesta y el listado ofrece 50 y 100 ' +
+        '(pendiente de simaveh-ui/specs/pendientes.md).',
+    );
     const listado = new PaginaListado(page, LOCALIDADES);
     await listado.ir();
     await listado.cambiarFilasPorPagina(50);

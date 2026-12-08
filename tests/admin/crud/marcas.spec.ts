@@ -107,8 +107,8 @@ test.describe('Marcas: CRUD y colección', () => {
   test('agregar una categoría desde el detalle de la marca', async ({ page, apiAdmin }) => {
     test.fail(
       true,
-      'BUG API: MarcasController.CreateRef compara navigationProperty con el nombre del entity set ("CategoriasMarca") ' +
-        'en lugar del de la navegación ("Categorias"), así que POST Marcas(k)/Categorias/$ref responde 501.',
+      'D-001 (specs/defectos.md): POST Marcas(k)/Categorias/$ref responde 501 (MarcasController.CreateRef compara ' +
+        'con el nombre del entity set "CategoriasMarca" en lugar del de la navegación "Categorias").',
     );
     const marca = await crearMarca(apiAdmin);
     const categoria = await crearCategoriaMarca(apiAdmin);
@@ -176,5 +176,18 @@ test.describe('Marcas: CRUD y colección', () => {
     await expect(dialogo).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/marcas/${marca.Id}$`));
     expect((await apiAdmin.obtenerRespuesta('Marcas', marca.Id)).status()).toBe(200);
+  });
+
+  test('la API rechaza borrar una marca referenciada con un error del cliente (4xx)', async ({ apiAdmin }) => {
+    test.fail(
+      true,
+      'D-003 (specs/defectos.md): borrar un registro referenciado responde 500 "Se produjo un error inesperado" ' +
+        'en lugar de un 4xx que explique el motivo.',
+    );
+    const marca = await crearMarca(apiAdmin);
+    await crearGrupoModelo(apiAdmin, marca.Id);
+    const respuesta = await apiAdmin.borrarRespuesta('Marcas', marca.Id);
+    expect(respuesta.status()).toBeGreaterThanOrEqual(400);
+    expect(respuesta.status()).toBeLessThan(500);
   });
 });

@@ -138,7 +138,12 @@ export class ApiSimaveh {
   }
 
   async borrar(set: string, clave: Clave): Promise<void> {
-    await exigir(await this.contexto.delete(`/simaveh/${set}(${claveOData(clave)})`), `DELETE ${set}(${clave})`);
+    await exigir(await this.borrarRespuesta(set, clave), `DELETE ${set}(${clave})`);
+  }
+
+  /** `DELETE` sin exigir exito: para verificar el codigo de un rechazo. */
+  async borrarRespuesta(set: string, clave: Clave): Promise<APIResponse> {
+    return this.contexto.delete(`/simaveh/${set}(${claveOData(clave)})`);
   }
 
   /** Asigna una relacion simple: `PUT /Set(k)/Nav/$ref`. */

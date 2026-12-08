@@ -18,12 +18,15 @@ Mientras se escribe, `E2E_REUSAR_ENTORNO=1 npx playwright test <archivo>` evita 
 
 - **Nunca** apuntar a la base, API o front de desarrollo (5432, 5173 o la API de `launchSettings`). Todo pasa por los puertos e2e de `src/entorno.ts`.
 - No commitear `.env`, `.auth/`, `.api-build/` ni los reportes.
+- **Defectos**: toda falla por un defecto real de la API o la UI se registra en [specs/defectos.md](specs/defectos.md) con el proximo id (`D-NNN`), y el test se marca con `test.fail(true, 'D-NNN (specs/defectos.md): …')`. Cuando un `test.fail` empieza a pasar, el defecto se corrigio: quitar la marca y actualizar su estado.
+- **Versiones**: `package.json` declara la version de los tests y la `compatibilidad` (rangos semver de la API y la UI). Adaptar la suite a otra version de la API o la UI implica subir la version, ajustar los rangos y agregar la fila al historial de [specs/versionado.md](specs/versionado.md). Para correr contra versiones fuera de rango mientras se adapta: `E2E_IGNORAR_VERSIONES=1`.
 - Specs de referencia: `simaveh-ui/specs/` (pantallas, textos, permisos, presentacion por entidad) y `simaveh/specs/` (dominio y API). Los tests verifican lo que dicen las specs; si el comportamiento difiere, se decide con el usuario si es defecto.
 
 ## Estructura
 
-- `playwright.config.ts`: proyectos `setup` → `sin-sesion`, `admin`, `usuario` (cada uno toma su carpeta de `tests/` y su `storageState`).
-- `src/entorno.ts`: puertos, URLs, rutas y cuentas e2e.
+- `playwright.config.ts`: proyectos `versiones` → `setup` → `sin-sesion`, `admin`, `usuario` (cada uno toma su carpeta de `tests/` y su `storageState`).
+- `src/entorno.ts`: puertos, URLs, rutas y cuentas e2e. `src/versiones.ts`: lectura y verificacion de la compatibilidad de versiones.
+- `specs/`: defectos encontrados y versionado de la suite.
 - `src/api/cliente.ts`: `ApiSimaveh`, cliente OData/auth para **preparar** datos. `src/api/fabricas.ts`: creacion de entidades con sus dependencias y los datos base del setup.
 - `src/fixtures.ts`: `apiAdmin`, `apiUsuario`, `datosBase` y `crearCuenta` (cuenta descartable con sesion propia, se borra al terminar).
 - `src/entidades.ts`: catalogo de las 33 entidades (set, slug, singular/plural, genero, grupo del menu). Debe coincidir con `simaveh-ui/src/entities/config.ts` y `specs/09`.
