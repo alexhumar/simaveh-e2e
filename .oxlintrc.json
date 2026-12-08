@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "oxc"],
+  "ignorePatterns": ["playwright-report/**", "test-results/**", ".api-build/**"],
+  "overrides": [
+    {
+      "files": ["src/fixtures.ts"],
+      "rules": { "no-empty-pattern": "off" }
+    }
+  ]
+}

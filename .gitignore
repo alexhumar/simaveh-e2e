@@ -1,0 +1,32 @@
+# Dependencias
+node_modules/
+
+# Resultados de Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Sesiones y datos que genera el proyecto "setup" en cada corrida
+.auth/
+
+# Build de la API que usa la suite (separado del bin/ de desarrollo)
+.api-build/
+
+# Entorno y secretos (solo se versiona el ejemplo)
+.env
+.env.*
+!.env.example
+
+# Agentes de IA: configuracion personal/local
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Editores y sistema operativo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+*.log
