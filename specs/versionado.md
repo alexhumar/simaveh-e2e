@@ -1,0 +1,45 @@
+# Versionado
+
+## Politica
+
+- [Semantic Versioning](https://semver.org/lang/es/), con la version en `package.json`.
+- En desarrollo inicial (`0.y.z`):
+  - **MINOR** cuando se agrega cobertura o cuando la suite se adapta a una version nueva de la API o la UI (cambia la compatibilidad).
+  - **PATCH** para correcciones de tests que no cambian la compatibilidad.
+- Al publicar una version se crea el tag `SMVE2E_<MAYOR>.<MENOR>.<PARCHE>`, en linea con `SMV_` (API) y `SMVUI_` (UI).
+
+## Compatibilidad
+
+Cada version de los tests declara, en `package.json`, los rangos [semver](https://github.com/npm/node-semver#ranges) de la API y la UI contra los que fue escrita y probada:
+
+```json
+"version": "0.1.0",
+"compatibilidad": { "api": "~0.12.0", "ui": "~0.7.0" }
+```
+
+`~0.12.0` acepta los parches de la 0.12 (`>=0.12.0 <0.13.0`): un parche no deberia cambiar lo que la suite verifica. Una version MINOR nueva de la API o la UI exige revisar los tests y declarar el rango nuevo.
+
+La suite lo verifica dos veces (`src/versiones.ts`):
+
+1. **Al cargar la config**, con las versiones del codigo fuente: `<Version>` de `simaveh/Directory.Build.props` y `version` de `simaveh-ui/package.json`. Si no entran en los rangos, la corrida aborta antes de levantar el entorno.
+2. **Proyecto `versiones`**, con lo que realmente corre: `GET /version` de la API y la version de la UI. Si no es compatible, falla y Playwright saltea todo lo demas. Cubre los servidores reutilizados con `E2E_REUSAR_ENTORNO`.
+
+Con `E2E_IGNORAR_VERSIONES=1` la suite corre igual. La incompatibilidad queda como advertencia en la consola y como anotacion del test de `versiones`. Sirve para adaptar la suite a una version nueva.
+
+Cada corrida deja en el reporte HTML (metadata) la version de los tests y las de la API y la UI contra las que corrio.
+
+## Flujo ante una version nueva de la API o la UI
+
+1. Correr con `E2E_IGNORAR_VERSIONES=1` y revisar las fallas.
+2. Adaptar los tests a los cambios de comportamiento (verificandolos contra las specs de ese repo).
+3. Si un `test.fail` empezo a pasar, el defecto se corrigio: quitar la marca y actualizar [defectos.md](defectos.md).
+4. Subir la version de los tests y los rangos de `compatibilidad`.
+5. Agregar la fila al historial.
+
+Para probar una version vieja de la API o la UI, se usa la version de los tests cuyo rango la incluye (checkout del tag `SMVE2E_…`).
+
+## Historial
+
+| Version   | Fecha      | API     | UI     | Contenido                                                                                                                                                                                                                                                                                                              |
+| --------- | ---------- | ------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0.1.0** | 2026-12-07 | ~0.12.0 | ~0.7.0 | Suite inicial: entorno aislado (Postgres en Docker, API y front levantados por la suite), sesion, layout y menu, inicio y proximos mantenimientos, listado, smoke de las 33 entidades, CRUD representativo, cuentas y rol Usuario. Registro de defectos (D-001 a D-004) y verificacion de compatibilidad de versiones. |

@@ -1,0 +1,26 @@
+# PostgreSQL exclusivo de la suite e2e. Separado de la base de desarrollo (compose.yaml de simaveh, puerto 5432):
+# otro nombre de proyecto, otro contenedor, otro volumen y otro puerto. scripts/iniciar-api.mjs lo recrea vacio en
+# cada corrida (down -v + up), y la API lo migra y siembra al iniciar.
+#   npm run entorno:bajar     lo detiene y borra los datos
+name: simaveh-e2e
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: simaveh-e2e-postgres
+    environment:
+      POSTGRES_DB: simaveh
+      POSTGRES_USER: simaveh-usr
+      POSTGRES_PASSWORD: simaveh
+    ports:
+      - '${E2E_DB_PORT:-55432}:5432'
+    volumes:
+      - simaveh-e2e-datos:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U simaveh-usr -d simaveh']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  simaveh-e2e-datos:
