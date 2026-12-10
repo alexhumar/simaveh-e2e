@@ -22,7 +22,7 @@ test.describe('Listado', () => {
     await expect(listado.filas).toHaveCount(25);
     const total = await apiAdmin.contar('Localidades');
     expect(await listado.totalRegistros()).toBe(total);
-    await expect(listado.filasPorPagina).toHaveValue('25');
+    await expect(listado.filasPorPagina).toHaveText('25');
     // Orden inicial: Nombre ascendente.
     await expect(listado.encabezado('Nombre')).toHaveAttribute('aria-sort', 'ascending');
     expect(await listado.columna(1)).toEqual(await ordenApi(apiAdmin, 'Localidades', 'Nombre', 'Nombre'));
@@ -102,9 +102,9 @@ test.describe('Listado', () => {
     const idsDesc = (await listado.columna(0)).map(Number);
     expect(idsDesc).toEqual([...idsDesc].sort((a, b) => b - a));
 
-    // "País" es una relacion: sin boton de orden ni aria-sort.
+    // "País" es una relacion: sin boton de orden ni orden anunciado (aria-sort ausente o "none").
     await expect(listado.encabezado('País').getByRole('button')).toHaveCount(0);
-    await expect(listado.encabezado('País')).not.toHaveAttribute('aria-sort', /.*/);
+    await expect(listado.encabezado('País')).not.toHaveAttribute('aria-sort', /^(ascending|descending)$/);
   });
 
   test('paginación y filas por página; cambiar filas u orden vuelve a la página 1', async ({ page }) => {
@@ -196,7 +196,7 @@ test.describe('Listado', () => {
   test('valores inválidos en la URL se reemplazan por los por defecto', async ({ page }) => {
     const listado = new PaginaListado(page, PROVINCIAS);
     await listado.ir('?tam=7&orden=-Inexistente&pagina=abc');
-    await expect(listado.filasPorPagina).toHaveValue('25');
+    await expect(listado.filasPorPagina).toHaveText('25');
     await expect(listado.encabezado('Nombre')).toHaveAttribute('aria-sort', 'ascending');
     await expect(listado.paginaActiva()).toHaveText('1');
     await expect(listado.filas).toHaveCount(25);

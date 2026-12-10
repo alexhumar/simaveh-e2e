@@ -44,7 +44,7 @@ test.describe('Grupos de modelo: relación simple', () => {
     await form.irEdicion(grupo.Id);
     await expect(form.combobox('Marca')).toHaveValue(String(marca.Nombre));
     // Sin boton para limpiar: la API no tiene DELETE $ref para las relaciones simples.
-    await expect(form.formulario.locator('.mantine-Select-section button')).toHaveCount(0);
+    await expect(form.formulario.getByRole('button', { name: 'Quitar selección' })).toHaveCount(0);
 
     await form.elegirRelacion('Marca', String(otra.Nombre));
     await form.guardar.click();
@@ -59,7 +59,7 @@ test.describe('Grupos de modelo: relación simple', () => {
     const form = new PaginaFormulario(page, GRUPOS);
     await form.irAlta();
     await form.elegirRelacion('Marca', String(marca.Nombre));
-    await form.formulario.locator('.mantine-Select-section button').first().click();
+    await form.formulario.getByRole('button', { name: 'Quitar selección' }).click();
     await expect(form.combobox('Marca')).toHaveValue('');
   });
 

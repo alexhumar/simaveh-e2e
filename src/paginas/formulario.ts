@@ -1,6 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Entidad } from '../entidades';
-import { elegirEnBuscador, elegirFechaHora, elegirOpcion, nombreExacto, type FechaHora } from './controles';
+import {
+  elegirEnBuscador,
+  elegirFechaHora,
+  elegirOpcion,
+  errorDeCampo,
+  nombreExacto,
+  valorFechaHora,
+  type FechaHora,
+} from './controles';
 
 /** Formulario generico de alta (/:slug/nueva) y edicion (/:slug/:id/editar). */
 export class PaginaFormulario {
@@ -46,10 +54,7 @@ export class PaginaFormulario {
 
   /** Mensaje de error de validacion debajo de un campo. */
   errorDe(etiqueta: string) {
-    return this.formulario
-      .locator('.mantine-InputWrapper-root')
-      .filter({ has: this.page.getByText(nombreExacto(etiqueta)) })
-      .locator('.mantine-InputWrapper-error');
+    return errorDeCampo(this.formulario, etiqueta);
   }
 
   async completarTexto(etiqueta: string, valor: string) {
@@ -64,25 +69,26 @@ export class PaginaFormulario {
     await elegirFechaHora(this.page, etiqueta, valor);
   }
 
+  /** Fecha y hora mostradas en un campo de fecha, como "dd/mm/aaaa HH:mm". */
+  valorFechaHora(etiqueta: string) {
+    return valorFechaHora(this.page, etiqueta);
+  }
+
   /** Relacion simple a un unico set (EntitySelect con label). */
   async elegirRelacion(etiqueta: string, opcion: string, busqueda?: string) {
     await elegirEnBuscador(this.page, this.combobox(etiqueta), opcion, busqueda);
   }
 
-  /** Bloque de una relacion a un tipo abstracto: etiqueta, selector del tipo (radio) y buscador. */
-  relacionAbstracta(etiqueta: string) {
-    return this.formulario
-      .locator('div')
-      .filter({ has: this.page.getByRole('paragraph').filter({ hasText: nombreExacto(etiqueta) }) })
-      .filter({ has: this.page.getByRole('radiogroup') })
-      .last();
+  /** Selector del tipo concreto de una relacion a un tipo abstracto (radiogroup "Tipo de <etiqueta>"). */
+  tipoDeRelacion(etiqueta: string) {
+    return this.formulario.getByRole('radiogroup', { name: `Tipo de ${etiqueta}`, exact: true });
   }
 
   /** Relacion a un tipo abstracto: primero el tipo concreto, despues la entidad. */
   async elegirRelacionAbstracta(etiqueta: string, tipo: string, opcion: string, busqueda?: string) {
-    const bloque = this.relacionAbstracta(etiqueta);
-    await bloque.getByText(tipo, { exact: true }).click();
-    await expect(bloque.getByRole('radio', { name: tipo, exact: true })).toBeChecked();
-    await elegirEnBuscador(this.page, bloque.getByRole('combobox'), opcion, busqueda);
+    const radio = this.tipoDeRelacion(etiqueta).getByRole('radio', { name: tipo, exact: true });
+    await radio.click();
+    await expect(radio).toBeChecked();
+    await elegirEnBuscador(this.page, this.combobox(etiqueta), opcion, busqueda);
   }
 }

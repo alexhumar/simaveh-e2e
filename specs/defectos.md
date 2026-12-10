@@ -10,6 +10,9 @@ Defectos de la API (`simaveh`) o del front (`simaveh-ui`) que encontro la suite 
 | D-002 | API        | API 0.12.0   | Abierto | No se puede asignar el vehiculo de un servicio reparador (`$ref` → 501) |
 | D-003 | API        | API 0.12.0   | Abierto | Borrar un registro referenciado responde 500                            |
 | D-004 | API + UI   | UI 0.7.0     | Abierto | El listado ofrece 50 y 100 filas, pero la API devuelve a lo sumo 25     |
+| D-005 | UI         | UI 0.8.0     | Abierto | Al elegir una relacion, el selector muestra el Id en lugar del texto    |
+| D-006 | UI         | UI 0.8.0     | Abierto | Obligatorios de numeros y relaciones: no muestran el mensaje al guardar |
+| D-007 | UI         | UI 0.8.0     | Abierto | Una pestaña en /login no entra cuando otra pestaña inicia sesion        |
 
 ## D-001: no se puede agregar una categoria desde la marca
 
@@ -65,10 +68,46 @@ Las demas asignaciones (23 colecciones y 38 relaciones simples) se probaron por 
 - **Obtenido**: 25 filas. La pagina siguiente saltea registros (`$skip` de 50).
 - **Test**: `tests/admin/listado.spec.ts` › "50 filas por página muestran esa cantidad de registros" (`test.fail`).
 
+## D-005: al elegir una relacion, el selector muestra el Id en lugar del texto
+
+- **Componente**: UI, `app-entity-select` (autocompletado de Material).
+- **Detectado en**: UI 0.8.0 (migracion a Angular) / API 0.12.0, tests e2e 0.2.0. Regresion: en la UI 0.7.0 no pasaba.
+- **Estado**: Abierto.
+- **Reproducir**: en "Nuevo grupo de modelo", escribir "Peugeot" en "Marca" y elegir la opcion.
+- **Esperado**: el campo muestra "Peugeot".
+- **Obtenido**: el campo muestra "492" (la clave). Igual en las colecciones del detalle ("Buscar para agregar...") y en las relaciones a tipos abstractos. Al abrir una edicion, el valor ya asignado se muestra bien; el problema aparece al elegir.
+- **Causa probable**: el `mat-autocomplete` no tiene `displayWith`, asi que el input toma el `value` de la opcion (la clave).
+- **Impacto**: solo de presentacion: lo que se guarda es correcto (el detalle muestra la relacion elegida). Pero quien carga no ve que eligio.
+- **Tests**: los que eligen una relacion y verifican el campo (`elegirEnBuscador` en `src/paginas/controles.ts`): 11 tests de `tests/admin/crud/`.
+
+## D-006: los obligatorios numericos y de relaciones no muestran el mensaje al guardar
+
+- **Componente**: UI, controles propios `app-number-input` y `app-entity-select` (el error no llega al `mat-form-field`).
+- **Detectado en**: UI 0.8.0 / API 0.12.0, tests e2e 0.2.0. Regresion.
+- **Estado**: Abierto.
+- **Reproducir**:
+  - "Nuevo automovil" vacio → "Guardar".
+  - "Nueva cuenta" con rol Usuario y sin persona → "Guardar".
+  - Con rol Usuario: "Nuevo servicio de reparador" sin "Vehiculo", o "Nuevo mantenimiento" sin "Servicio reparador" → "Guardar".
+- **Esperado**: "Campo obligatorio." debajo de cada numero obligatorio y de la relacion padre, y "Una cuenta con rol Usuario tiene que estar vinculada a una persona." en la cuenta (specs/07 y 08 de la UI).
+- **Obtenido**: no se envia nada a la API (la validacion funciona), pero no aparece ningun mensaje ni el campo se marca en rojo: el boton parece no hacer nada. Los campos de texto (`matInput` directo, por ejemplo el login) si muestran sus mensajes.
+- **Tests**: `automoviles-y-servicios.spec.ts` › "obligatorios del contrato y reglas del dominio que valida la API", `cuentas.spec.ts` › "validaciones del alta en la interfaz y errores de la API en el modal", `tests/usuario/mis-datos.spec.ts` › "crea un servicio desde su automovil…" y "crea un mantenimiento desde su servicio". Sin esos mensajes, el resto de cada test pasa.
+
+## D-007: una pestaña en /login no entra cuando otra pestaña inicia sesion
+
+- **Componente**: UI, `LoginPage`.
+- **Detectado en**: UI 0.8.0 / API 0.12.0, tests e2e 0.2.0. Regresion.
+- **Estado**: Abierto.
+- **Reproducir**: abrir dos pestañas en `/login?volver=/marcas` y `/login?volver=/provincias`; iniciar sesion en la primera.
+- **Esperado**: la segunda va a `/provincias` ("Con sesion abierta, `/login` redirige directo al destino", specs/03 de la UI). La UI 0.7.0 lo hacia: la pantalla de login redirigia apenas habia cuenta.
+- **Obtenido**: la segunda queda en el login. Lee la cuenta nueva (evento `storage`), pero la redireccion solo la hace el guard al navegar o el propio envio del formulario.
+- **Test**: `tests/sin-sesion/sesion.spec.ts` › "iniciar sesión en una pestaña la abre en las demás".
+
 ## Reglas
 
 - Cada defecto nuevo recibe el proximo id (`D-005`, ...) y una seccion con el formato de las anteriores.
 - El test que lo pone en evidencia se marca con `test.fail(true, 'D-NNN (specs/defectos.md): …')`, o `test.fixme` si no se puede ejecutar. El mensaje empieza con el id.
+- Excepcion: las regresiones de una version todavia no publicada (D-005 a D-007, de la migracion a Angular) no se marcan; sus tests quedan fallando hasta que se corrijan. Si la version se publica con el defecto, se marcan.
 - Cuando se corrige, el `test.fail` empieza a fallar ("expected to fail, but passed"). En ese momento:
   1. se quita la marca;
   2. el estado pasa a "Corregido en <componente> <version> (tests e2e <version>)";

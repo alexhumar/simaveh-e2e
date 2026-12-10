@@ -13,8 +13,8 @@
 Cada version de los tests declara, en `package.json`, los rangos [semver](https://github.com/npm/node-semver#ranges) de la API y la UI contra los que fue escrita y probada:
 
 ```json
-"version": "0.1.0",
-"compatibilidad": { "api": "~0.12.0", "ui": "~0.7.0" }
+"version": "0.2.0",
+"compatibilidad": { "api": "~0.12.0", "ui": "~0.8.0" }
 ```
 
 `~0.12.0` acepta los parches de la 0.12 (`>=0.12.0 <0.13.0`): un parche no deberia cambiar lo que la suite verifica. Una version MINOR nueva de la API o la UI exige revisar los tests y declarar el rango nuevo.
@@ -40,6 +40,7 @@ Para probar una version vieja de la API o la UI, se usa la version de los tests 
 
 ## Historial
 
-| Version   | Fecha      | API     | UI     | Contenido                                                                                                                                                                                                                                                                                                              |
-| --------- | ---------- | ------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0.1.0** | 2026-12-07 | ~0.12.0 | ~0.7.0 | Suite inicial: entorno aislado (Postgres en Docker, API y front levantados por la suite), sesion, layout y menu, inicio y proximos mantenimientos, listado, smoke de las 33 entidades, CRUD representativo, cuentas y rol Usuario. Registro de defectos (D-001 a D-004) y verificacion de compatibilidad de versiones. |
+| Version   | Fecha      | API     | UI     | Contenido                                                                                                                                                                                                                                                                                                                                                               |
+| --------- | ---------- | ------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.0     | 2026-12-07 | ~0.12.0 | ~0.7.0 | Suite inicial: entorno aislado (Postgres en Docker, API y front levantados por la suite), sesion, layout y menu, inicio y proximos mantenimientos, listado, smoke de las 33 entidades, CRUD representativo, cuentas y rol Usuario. Registro de defectos (D-001 a D-004) y verificacion de compatibilidad de versiones.                                                  |
+| **0.2.0** | 2026-12-10 | ~0.12.0 | ~0.8.0 | Adaptacion a la UI 0.8.0 (Angular + Angular Material): page objects con los controles de Material (selects, autocompletado, fecha y hora, interruptores, notificaciones), `ng serve` en `scripts/iniciar-ui.mjs` (sigue levantando Vite para las versiones React). Defectos D-005 a D-007 (regresiones de la migracion). La UI 0.7 (React) queda cubierta por la 0.1.0. |

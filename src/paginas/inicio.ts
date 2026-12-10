@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { TARJETA } from './controles';
 
 /** Pantalla de inicio (/). */
 export class PaginaInicio {
@@ -11,7 +12,7 @@ export class PaginaInicio {
     this.saludo = page.getByRole('main').getByText(/^Hola, .+\.$/);
     this.proximos = page
       .getByRole('main')
-      .locator('.mantine-Card-root')
+      .locator(TARJETA)
       .filter({ has: page.getByRole('heading', { level: 4, name: 'Próximos mantenimientos' }) });
   }
 

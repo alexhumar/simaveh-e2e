@@ -1,5 +1,6 @@
 import { expect, test } from '../../src/fixtures';
 import { CUENTA_ADMIN } from '../../src/entorno';
+import { esquemaDe } from '../../src/paginas/controles';
 import { PaginaInicio } from '../../src/paginas/inicio';
 import { PaginaLogin } from '../../src/paginas/login';
 import { sesionGuardada } from '../../src/sesion';
@@ -86,8 +87,8 @@ test.describe('Inicio de sesión', () => {
   test('el login también alterna el tema claro / oscuro', async ({ page }) => {
     await page.goto('/login');
     const boton = page.getByRole('button', { name: /^Cambiar a modo (claro|oscuro)$/ });
-    const antes = await page.locator('html').getAttribute('data-mantine-color-scheme');
+    const antes = await esquemaDe(page);
     await boton.click();
-    await expect(page.locator('html')).not.toHaveAttribute('data-mantine-color-scheme', antes!);
+    await expect.poll(() => esquemaDe(page)).toBe(antes === 'dark' ? 'light' : 'dark');
   });
 });

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Entidad } from '../entidades';
-import { elegirEnBuscador } from './controles';
+import { TARJETA, elegirEnBuscador } from './controles';
 
 /** Detalle generico /:slug/:id. */
 export class PaginaDetalle {
@@ -21,7 +21,7 @@ export class PaginaDetalle {
     this.editar = main.getByRole('link', { name: 'Editar', exact: true });
     this.eliminar = main.getByRole('button', { name: 'Eliminar', exact: true });
     // Primera tarjeta: propiedades simples y relaciones simples.
-    this.datos = main.locator('.mantine-Card-root').first();
+    this.datos = main.locator(TARJETA).first();
     this.error = main.getByRole('alert').filter({ hasText: `No se pudo cargar ${entidad.singular.toLowerCase()}` });
   }
 
@@ -34,9 +34,9 @@ export class PaginaDetalle {
     await expect(this.datos).toBeVisible();
   }
 
-  /** Valor mostrado debajo de una etiqueta en la tarjeta de datos. */
+  /** Valor mostrado debajo de una etiqueta en la tarjeta de datos (la etiqueta es un elemento sin hijos). */
   valor(etiqueta: string) {
-    return this.datos.locator(`xpath=.//p[normalize-space(.)="${etiqueta}"]/following-sibling::*[1]`);
+    return this.datos.locator(`xpath=.//*[not(*) and normalize-space(.)="${etiqueta}"]/following-sibling::*[1]`);
   }
 
   /** Tarjeta de una coleccion (ej. "Categorías"). */
@@ -68,9 +68,9 @@ export class TarjetaColeccion {
   ) {
     this.tarjeta = page
       .getByRole('main')
-      .locator('.mantine-Card-root')
+      .locator(TARJETA)
       .filter({ has: page.getByRole('heading', { level: 4, name: nombre, exact: true }) });
-    this.total = this.tarjeta.locator('xpath=.//h4/following-sibling::p[1]');
+    this.total = this.tarjeta.locator('xpath=.//h4/following-sibling::*[1]');
     this.buscador = this.tarjeta.getByRole('combobox');
     this.agregar = this.tarjeta.getByRole('button', { name: 'Agregar' });
     this.elementos = this.tarjeta.getByRole('row');

@@ -3,7 +3,7 @@ import { crearAutomovil, crearServicio } from '../../../src/api/fabricas';
 import { CUENTA_USUARIO } from '../../../src/entorno';
 import { entero, fechaCorta, hoy, patente } from '../../../src/datos';
 import { entidad, textoGuardado } from '../../../src/entidades';
-import { idDelDetalle, notificacion } from '../../../src/paginas/controles';
+import { activar, idDelDetalle, notificacion } from '../../../src/paginas/controles';
 import { PaginaDetalle } from '../../../src/paginas/detalle';
 import { PaginaFormulario } from '../../../src/paginas/formulario';
 
@@ -167,7 +167,7 @@ test.describe('Servicios de reparadores (Administrador)', () => {
     const servicio = await crearServicio(apiAdmin, auto.Id);
     const form = new PaginaFormulario(page, SERVICIOS);
     await form.irEdicion(servicio.Id);
-    await expect(page.getByRole('button', { name: 'Fecha inicio' })).toHaveText('10/01/2026 09:00');
+    await expect.poll(() => form.valorFechaHora('Fecha inicio')).toBe('10/01/2026 09:00');
     await form.elegirFechaHora('Fecha fin', { anio: 2026, mes: 1, dia: 12, hora: 17, minuto: 45 });
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(SERVICIOS, 'actualizad'))).toBeVisible();
@@ -203,7 +203,7 @@ test.describe('Mantenimientos y teléfonos: tipos abstractos y enums', () => {
 
     // Cambiar el recambio por un kit.
     await detalle.editar.click();
-    await expect(form.combobox('Acción')).toHaveValue('Reemplazo');
+    await expect(form.combobox('Acción')).toHaveText('Reemplazo');
     await form.elegirRelacionAbstracta('Recambio', 'Kit de repuestos', datosBase.kitNombre);
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(MANT, 'actualizad'))).toBeVisible();
@@ -266,7 +266,7 @@ test.describe('Mantenimientos y teléfonos: tipos abstractos y enums', () => {
     const form = new PaginaFormulario(page, PER);
     await form.irAlta();
     await expect(form.interruptor('Por defecto')).not.toBeChecked();
-    await form.interruptor('Por defecto').check({ force: true });
+    await activar(form.interruptor('Por defecto'));
     await expect(form.interruptor('Por defecto')).toBeChecked();
     // Sin ningun plazo: la API rechaza con su mensaje.
     await form.guardar.click();

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { escaparRegex } from './controles';
+import { esquemaDe } from './controles';
 
 /** Header, menu lateral y avisos comunes a todas las pantallas con sesion. */
 export class Layout {
@@ -24,9 +24,11 @@ export class Layout {
     return this.page.getByRole('button', { name: /^Cambiar a modo (claro|oscuro)$/ });
   }
 
-  /** Esquema de color aplicado por Mantine en <html data-mantine-color-scheme>. */
-  async esquema(): Promise<string | null> {
-    return this.page.locator('html').getAttribute('data-mantine-color-scheme');
+  /**
+   * Esquema de color efectivo: el elegido (`color-scheme` en <html>) o, si no se eligio, el del sistema.
+   */
+  async esquema(): Promise<'light' | 'dark'> {
+    return esquemaDe(this.page);
   }
 
   linkMenu(nombre: string) {
@@ -35,10 +37,8 @@ export class Layout {
 
   /** Grupo desplegable del menu del Administrador (Vehículos, Geografía, Administración, ...). */
   grupoMenu(nombre: string) {
-    // Los grupos son NavLink sin href (un grupo puede llamarse igual que una entidad: "Reparadores").
-    return this.menu
-      .locator('.mantine-NavLink-root:not([href])')
-      .filter({ hasText: new RegExp('^' + escaparRegex(nombre) + '$') });
+    // Los grupos son botones (un grupo puede llamarse igual que una entidad: "Reparadores", que es un link).
+    return this.menu.getByRole('button', { name: nombre, exact: true });
   }
 
   /** Abre el grupo (si esta cerrado) y navega al link. */

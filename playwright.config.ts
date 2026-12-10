@@ -97,7 +97,7 @@ export default defineConfig({
     {
       command: 'node scripts/iniciar-ui.mjs',
       url: URL_UI,
-      timeout: 120_000,
+      timeout: 180_000,
       reuseExistingServer: !!process.env.E2E_REUSAR_ENTORNO,
       stdout: 'ignore',
       stderr: 'pipe',

@@ -10,7 +10,7 @@ test.describe('Layout del Administrador', () => {
     const layout = new Layout(page);
     const version = await apiAdmin.version();
     await expect(layout.versiones).toHaveText(
-      new RegExp(`^UI v\\d+\\.\\d+\\.\\d+ · API v${version.replace(/\./g, '\\.')}$`),
+      new RegExp(`^\\s*UI v\\d+\\.\\d+\\.\\d+\\s+·\\s+API v${version.replace(/\./g, '\\.')}\\s*$`),
     );
 
     const menu = await layout.abrirMenuCuenta();
@@ -61,7 +61,7 @@ test.describe('Layout del Administrador', () => {
       await expect(page).toHaveURL(new RegExp(`/${e.slug}$`));
       await expect(page.getByRole('heading', { level: 2, name: e.plural, exact: true })).toBeVisible();
       // El link de la seccion actual queda marcado como activo.
-      await expect(layout.linkMenu(e.plural)).toHaveAttribute('data-active', 'true');
+      await expect(layout.linkMenu(e.plural)).toHaveAttribute('aria-current', 'page');
     }
     await layout.irPorMenu('Administración', 'Cuentas');
     await expect(page.getByRole('heading', { level: 2, name: 'Cuentas' })).toBeVisible();
@@ -85,11 +85,12 @@ test.describe('Layout del Administrador', () => {
       inicial === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
     );
     await layout.botonTema().click();
-    await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', otro);
+    await expect.poll(() => layout.esquema()).toBe(otro);
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', otro);
+    await expect(layout.botonTema()).toBeVisible();
+    await expect.poll(() => layout.esquema()).toBe(otro);
     await layout.botonTema().click();
-    await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', inicial!);
+    await expect.poll(() => layout.esquema()).toBe(inicial);
   });
 
   test('en pantallas chicas el menú se abre con el botón y se cierra al elegir una opción', async ({ page }) => {

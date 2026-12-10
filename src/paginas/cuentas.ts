@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { elegirEnBuscador, elegirOpcion, escaparRegex, nombreExacto } from './controles';
+import { elegirEnBuscador, elegirOpcion, errorDeCampo, escaparRegex, nombreExacto } from './controles';
 
 /** Pantalla /administracion/cuentas. */
 export class PaginaCuentas {
@@ -21,7 +21,7 @@ export class PaginaCuentas {
   /** Fila de una cuenta, por nombre de usuario exacto (primera celda). */
   fila(usuario: string) {
     const celda = this.page.locator('td:first-child', {
-      hasText: new RegExp('^' + escaparRegex(usuario) + String.raw`(\s*\(vos\))?$`),
+      hasText: new RegExp(String.raw`^\s*` + escaparRegex(usuario) + String.raw`(\s*\(vos\))?\s*$`),
     });
     return this.tabla.getByRole('row').filter({ has: celda });
   }
@@ -59,7 +59,9 @@ export class ModalCuenta {
   }
 
   async modoPersona(modo: 'Persona existente' | 'Crear persona nueva') {
-    await this.dialogo.getByText(modo, { exact: true }).click();
+    const opcion = this.dialogo.getByRole('radio', { name: modo, exact: true });
+    await opcion.click();
+    await expect(opcion).toBeChecked();
   }
 
   async elegirPersona(texto: string, busqueda?: string) {
@@ -72,9 +74,6 @@ export class ModalCuenta {
   }
 
   errorDe(etiqueta: string) {
-    return this.dialogo
-      .locator('.mantine-InputWrapper-root')
-      .filter({ has: this.page.getByText(nombreExacto(etiqueta)) })
-      .locator('.mantine-InputWrapper-error');
+    return errorDeCampo(this.dialogo, etiqueta);
   }
 }

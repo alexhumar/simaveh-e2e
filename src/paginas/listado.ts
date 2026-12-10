@@ -22,7 +22,7 @@ export class PaginaListado {
       .getByRole('main')
       .getByRole('link', { name: textoNuevo(entidad), exact: true })
       .first();
-    this.busqueda = page.getByRole('textbox', { name: `Buscar ${entidad.plural.toLowerCase()}` });
+    this.busqueda = page.getByLabel(`Buscar ${entidad.plural.toLowerCase()}`, { exact: true });
     this.filasPorPagina = page.getByRole('combobox', { name: 'Filas por página' });
     this.tabla = page.getByRole('main').getByRole('table');
     // Filas de datos: las que tienen el link al detalle en la primera columna.
@@ -30,7 +30,7 @@ export class PaginaListado {
     const plural = entidad.plural.toLowerCase();
     const singular = entidad.singular.toLowerCase();
     this.total = page.getByText(new RegExp(`^[\\d.]+ (${plural}|${singular})$`));
-    this.paginador = page.getByRole('main').locator('.mantine-Pagination-root');
+    this.paginador = page.getByRole('main').getByRole('navigation', { name: 'Paginación' });
   }
 
   async ir(query = '') {
@@ -77,7 +77,7 @@ export class PaginaListado {
 
   /** Textos de una columna (por indice) en la pagina actual. */
   async columna(indice: number): Promise<string[]> {
-    return this.filas.locator(`td:nth-child(${indice + 1})`).allTextContents();
+    return (await this.filas.locator(`td:nth-child(${indice + 1})`).allTextContents()).map((t) => t.trim());
   }
 
   fila(texto: string | RegExp) {
@@ -91,6 +91,6 @@ export class PaginaListado {
   }
 
   paginaActiva() {
-    return this.paginador.locator('[data-active="true"]');
+    return this.paginador.locator('[aria-current="page"]');
   }
 }

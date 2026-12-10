@@ -9,7 +9,7 @@ Tests end-to-end de **SiMaVeh** con [Playwright](https://playwright.dev). Recorr
 - .NET 11 SDK.
 - Los repositorios hermanos clonados al lado de este, con sus dependencias instaladas:
   - `../simaveh` (API).
-  - `../simaveh-ui` (front, con `npm ci` hecho: la suite usa su Vite).
+  - `../simaveh-ui` (front, con `npm ci` hecho: la suite usa su `ng serve`).
 
 Si los repos estan en otro lugar, se indica en `.env` (ver [Variables](#variables)).
 
@@ -45,7 +45,7 @@ npx playwright test -g "Monedas"                       # por nombre
 
 0. Verifica que las versiones de `../simaveh` y `../simaveh-ui` sean compatibles con esta version de los tests (ver [Versiones y compatibilidad](#versiones-y-compatibilidad)).
 1. `scripts/iniciar-api.mjs`: recrea la base e2e (`docker compose down -v` + `up --wait`, contenedor `simaveh-e2e-postgres`), compila la API en Release en `.api-build/` (para no bloquear el `bin` de desarrollo) y la levanta en el puerto e2e. Al iniciar, la API migra, siembra los datos iniciales y crea la cuenta `admin`/`admin`.
-2. `scripts/iniciar-ui.mjs`: levanta el Vite de `simaveh-ui` con el proxy apuntando a la API e2e.
+2. `scripts/iniciar-ui.mjs`: levanta `simaveh-ui` en modo desarrollo (`ng serve`; Vite en las versiones React, hasta la 0.7) con el proxy apuntando a la API e2e.
 3. El proyecto `versiones` repite la verificacion contra la API y la UI levantadas. Despues, el proyecto `setup` (`tests/auth.setup.ts`) crea por API las cuentas `e2e-admin` y `e2e-usuario`, guarda sus sesiones en `.auth/` y crea un registro de cada entidad que no viene sembrada (`.auth/datos-base.json`).
 4. Corren los proyectos `sin-sesion`, `admin` y `usuario`.
 
@@ -94,8 +94,8 @@ Se leen de `.env` (copiar `.env.example`). Todas tienen default.
 Cada version de los tests declara en `package.json` con que versiones de la API y la UI es compatible (rangos semver):
 
 ```json
-"version": "0.1.0",
-"compatibilidad": { "api": "~0.12.0", "ui": "~0.7.0" }
+"version": "0.2.0",
+"compatibilidad": { "api": "~0.12.0", "ui": "~0.8.0" }
 ```
 
 Si `../simaveh` o `../simaveh-ui` estan en una version fuera de esos rangos, la corrida aborta antes de levantar el entorno con un mensaje que dice que se encontro y que se esperaba. El proyecto `versiones` repite la verificacion contra la API y la UI que realmente corren. Para correr igual (por ejemplo, al adaptar la suite a una version nueva): `E2E_IGNORAR_VERSIONES=1 npm test`. El reporte HTML registra contra que versiones corrio.

@@ -3,7 +3,7 @@ import { login } from '../../src/api/cliente';
 import { crearUsuarioDominio } from '../../src/api/fabricas';
 import { unico } from '../../src/datos';
 import { ADMIN_INICIAL, CUENTA_ADMIN, CUENTA_USUARIO, PASSWORD_E2E } from '../../src/entorno';
-import { notificacion } from '../../src/paginas/controles';
+import { activar, notificacion } from '../../src/paginas/controles';
 import { PaginaCuentas } from '../../src/paginas/cuentas';
 
 const nombreCuenta = () => unico('ui').toLowerCase().replace(/ /g, '-');
@@ -39,7 +39,7 @@ test.describe('Administración de cuentas', () => {
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
     const modal = cuentas.modal('Nueva cuenta');
-    await expect(modal.dialogo.getByRole('combobox', { name: 'Rol' })).toHaveValue('Usuario');
+    await expect(modal.dialogo.getByRole('combobox', { name: 'Rol' })).toHaveText('Usuario');
     await expect(modal.dialogo).toContainText(
       'Al menos 8 caracteres, con un número y una minúscula. El titular deberá cambiarla.',
     );
@@ -185,7 +185,7 @@ test.describe('Administración de cuentas', () => {
       `${persona.Apellido}, ${persona.Nombre}`,
     );
     await modal.campo('Email').fill(`${cuenta.usuario}@editado.com`);
-    await modal.dialogo.getByRole('switch', { name: 'Bloqueada (no puede iniciar sesión)' }).check({ force: true });
+    await activar(modal.dialogo.getByRole('switch', { name: 'Bloqueada (no puede iniciar sesión)' }));
     await modal.guardar.click();
 
     await expect(notificacion(page, 'Cuenta actualizada.')).toBeVisible();
