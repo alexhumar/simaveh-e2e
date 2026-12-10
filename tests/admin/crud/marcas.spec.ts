@@ -8,6 +8,9 @@ import { PaginaFormulario } from '../../../src/paginas/formulario';
 import { PaginaListado } from '../../../src/paginas/listado';
 
 const MARCAS = entidad('Marcas');
+// MensajesApi.RegistroEnUso de la API (409 al borrar un registro referenciado).
+const MENSAJE_REGISTRO_EN_USO =
+  'El registro está relacionado con otros datos: primero hay que quitar o reasignar esas relaciones.';
 
 // Entidad con un campo de texto y una coleccion (Categorías) que se agrega y quita desde el detalle.
 test.describe('Marcas: CRUD y colección', () => {
@@ -104,17 +107,14 @@ test.describe('Marcas: CRUD y colección', () => {
     expect(await apiAdmin.listar(`Marcas(${marca.Id})/Categorias`)).toHaveLength(0);
   });
 
+  // D-001 (specs/defectos.md), corregido en la API 0.12.1: antes respondia 501.
   test('agregar una categoría desde el detalle de la marca', async ({ page, apiAdmin }) => {
-    test.fail(
-      true,
-      'D-001 (specs/defectos.md): POST Marcas(k)/Categorias/$ref responde 501 (MarcasController.CreateRef compara ' +
-        'con el nombre del entity set "CategoriasMarca" en lugar del de la navegación "Categorias").',
-    );
     const marca = await crearMarca(apiAdmin);
     const categoria = await crearCategoriaMarca(apiAdmin);
     const detalle = new PaginaDetalle(page, MARCAS);
     await detalle.ir(marca.Id);
     await detalle.coleccion('Categorías').agregarElemento(String(categoria.Nombre));
+    expect((await apiAdmin.listar(`Marcas(${marca.Id})/Categorias`)).map((c) => c.Id)).toEqual([categoria.Id]);
   });
 
   test('si la API rechaza agregar a la colección, avisa con una notificación roja', async ({ page, apiAdmin }) => {
@@ -172,22 +172,18 @@ test.describe('Marcas: CRUD y colección', () => {
     await detalle.ir(marca.Id);
     await detalle.esperarCarga();
     const dialogo = await detalle.eliminarConfirmando();
-    await expect(dialogo.getByRole('alert')).toBeVisible();
+    await expect(dialogo.getByRole('alert')).toContainText(MENSAJE_REGISTRO_EN_USO);
     await expect(dialogo).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/marcas/${marca.Id}$`));
     expect((await apiAdmin.obtenerRespuesta('Marcas', marca.Id)).status()).toBe(200);
   });
 
-  test('la API rechaza borrar una marca referenciada con un error del cliente (4xx)', async ({ apiAdmin }) => {
-    test.fail(
-      true,
-      'D-003 (specs/defectos.md): borrar un registro referenciado responde 500 "Se produjo un error inesperado" ' +
-        'en lugar de un 4xx que explique el motivo.',
-    );
+  // D-003 (specs/defectos.md), corregido en la API 0.12.1: antes respondia 500 "Se produjo un error inesperado".
+  test('la API rechaza borrar una marca referenciada con 409 y explica el motivo', async ({ apiAdmin }) => {
     const marca = await crearMarca(apiAdmin);
     await crearGrupoModelo(apiAdmin, marca.Id);
     const respuesta = await apiAdmin.borrarRespuesta('Marcas', marca.Id);
-    expect(respuesta.status()).toBeGreaterThanOrEqual(400);
-    expect(respuesta.status()).toBeLessThan(500);
+    expect(respuesta.status()).toBe(409);
+    expect(await respuesta.json()).toEqual([MENSAJE_REGISTRO_EN_USO]);
   });
 });

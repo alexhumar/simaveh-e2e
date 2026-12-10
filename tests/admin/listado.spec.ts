@@ -132,16 +132,17 @@ test.describe('Listado', () => {
     await expect(page).not.toHaveURL(/tam=/);
   });
 
-  test('50 filas por página muestran esa cantidad de registros', async ({ page }) => {
-    test.fail(
-      true,
-      'D-004 (specs/defectos.md): la API devuelve a lo sumo 25 elementos por respuesta y el listado ofrece 50 y 100 ' +
-        '(pendiente de simaveh-ui/specs/pendientes.md).',
-    );
+  // D-004 (specs/defectos.md), corregido en la UI 0.8.0: ofrecia 50 y 100 filas, pero la API devuelve a lo sumo 25.
+  test('filas por página: solo 10 y 25, y un tamaño mayor en la URL pasa a 25', async ({ page }) => {
     const listado = new PaginaListado(page, LOCALIDADES);
     await listado.ir();
-    await listado.cambiarFilasPorPagina(50);
-    await expect(listado.filas).toHaveCount(50);
+    await listado.filasPorPagina.click();
+    await expect(page.getByRole('option')).toHaveText(['10', '25']);
+    await page.keyboard.press('Escape');
+
+    await page.goto(`/${LOCALIDADES.slug}?tam=50`);
+    await expect(listado.filasPorPagina).toHaveText('25');
+    await expect(listado.filas).toHaveCount(25);
   });
 
   test('atrás y adelante del navegador recorren las páginas y el orden', async ({ page }) => {

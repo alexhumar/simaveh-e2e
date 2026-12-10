@@ -109,19 +109,16 @@ test.describe('Servicios de reparadores (Administrador)', () => {
     expect(guardado.FechaInicio).toMatch(new RegExp(`^${anio}-${String(mes).padStart(2, '0')}-03T09:15:00`));
   });
 
+  // D-002 (specs/defectos.md), corregido en la API 0.12.1: antes respondia 501.
   test('asignar el vehículo de un servicio desde el formulario', async ({ page, apiAdmin }) => {
-    test.fail(
-      true,
-      'D-002 (specs/defectos.md): PUT ServiciosReparadores(k)/Vehiculo/$ref responde 501 ' +
-        '(ServiciosReparadoresController.CreateRef compara "Vehiculo" con el nombre de colección del tipo Vehiculo).',
-    );
     const auto = await crearAutomovil(apiAdmin);
     const servicio = await crearServicio(apiAdmin, (await crearAutomovil(apiAdmin)).Id);
     const form = new PaginaFormulario(page, SERVICIOS);
     await form.irEdicion(servicio.Id);
     await form.elegirRelacion('Vehículo', String(auto.Patente));
     await form.guardar.click();
-    await expect(notificacion(page, textoGuardado(SERVICIOS, 'actualizad'))).toBeVisible({ timeout: 5000 });
+    await expect(notificacion(page, textoGuardado(SERVICIOS, 'actualizad'))).toBeVisible();
+    await expect(new PaginaDetalle(page, SERVICIOS).valor('Vehículo')).toHaveText(String(auto.Patente));
   });
 
   test('al editar el kilometraje de un servicio, sube el del automóvil (nunca baja)', async ({ page, apiAdmin }) => {
