@@ -22,7 +22,7 @@ test.describe('Listado', () => {
     await expect(listado.filas).toHaveCount(25);
     const total = await apiAdmin.contar('Localidades');
     expect(await listado.totalRegistros()).toBe(total);
-    await expect(listado.filasPorPagina).toHaveValue('25');
+    await expect(listado.filasPorPagina).toHaveText('25');
     // Orden inicial: Nombre ascendente.
     await expect(listado.encabezado('Nombre')).toHaveAttribute('aria-sort', 'ascending');
     expect(await listado.columna(1)).toEqual(await ordenApi(apiAdmin, 'Localidades', 'Nombre', 'Nombre'));
@@ -49,7 +49,7 @@ test.describe('Listado', () => {
     await listado.buscar('zzzz-no-existe-zzzz');
     await expect(listado.tabla.getByText('No hay resultados para la búsqueda.')).toBeVisible();
     await expect(listado.filas).toHaveCount(0);
-    await expect(listado.total).toHaveText('0 localidades');
+    await listado.paginador.esperarTotal(0);
 
     await listado.buscar('');
     expect(await listado.totalRegistros()).toBe(await apiAdmin.contar('Localidades'));
@@ -102,9 +102,9 @@ test.describe('Listado', () => {
     const idsDesc = (await listado.columna(0)).map(Number);
     expect(idsDesc).toEqual([...idsDesc].sort((a, b) => b - a));
 
-    // "País" es una relacion: sin boton de orden ni aria-sort.
+    // "País" es una relacion: sin boton de orden ni orden anunciado (aria-sort ausente o "none").
     await expect(listado.encabezado('País').getByRole('button')).toHaveCount(0);
-    await expect(listado.encabezado('País')).not.toHaveAttribute('aria-sort', /.*/);
+    await expect(listado.encabezado('País')).not.toHaveAttribute('aria-sort', /^(ascending|descending)$/);
   });
 
   test('paginación y filas por página; cambiar filas u orden vuelve a la página 1', async ({ page }) => {
@@ -112,9 +112,9 @@ test.describe('Listado', () => {
     await listado.ir();
     const primeraPagina = await listado.columna(0);
 
-    await listado.irAPagina(2);
+    await listado.irAPaginaSiguiente();
     await expect(page).toHaveURL(/[?&]pagina=2/);
-    await expect(listado.paginaActiva()).toHaveText('2');
+    await listado.paginador.esperarPagina(2);
     const segunda = await listado.columna(0);
     expect(segunda).not.toEqual(primeraPagina);
 
@@ -123,31 +123,33 @@ test.describe('Listado', () => {
     await expect(page).not.toHaveURL(/pagina=/);
     await expect(listado.filas).toHaveCount(10);
 
-    await listado.irAPagina(3);
+    await listado.irAPaginaSiguiente();
+    await listado.paginador.esperarPagina(2, 10);
     await listado.ordenarPor('CPA');
     await expect(page).not.toHaveURL(/pagina=/);
-    await expect(listado.paginaActiva()).toHaveText('1');
+    await listado.paginador.esperarPagina(1, 10);
 
     await listado.cambiarFilasPorPagina(25);
     await expect(page).not.toHaveURL(/tam=/);
   });
 
-  test('50 filas por página muestran esa cantidad de registros', async ({ page }) => {
-    test.fail(
-      true,
-      'D-004 (specs/defectos.md): la API devuelve a lo sumo 25 elementos por respuesta y el listado ofrece 50 y 100 ' +
-        '(pendiente de simaveh-ui/specs/pendientes.md).',
-    );
+  // D-004 (specs/defectos.md), corregido en la UI 0.8.0: ofrecia 50 y 100 filas, pero la API devuelve a lo sumo 25.
+  test('filas por página: solo 10 y 25, y un tamaño mayor en la URL pasa a 25', async ({ page }) => {
     const listado = new PaginaListado(page, LOCALIDADES);
     await listado.ir();
-    await listado.cambiarFilasPorPagina(50);
-    await expect(listado.filas).toHaveCount(50);
+    await listado.filasPorPagina.press('Enter');
+    await expect(page.getByRole('option')).toHaveText(['10', '25']);
+    await page.keyboard.press('Escape');
+
+    await page.goto(`/${LOCALIDADES.slug}?tam=50`);
+    await expect(listado.filasPorPagina).toHaveText('25');
+    await expect(listado.filas).toHaveCount(25);
   });
 
   test('atrás y adelante del navegador recorren las páginas y el orden', async ({ page }) => {
     const listado = new PaginaListado(page, LOCALIDADES);
     await listado.ir();
-    await listado.irAPagina(2);
+    await listado.irAPaginaSiguiente();
     await listado.ordenarPor('Nombre');
     await expect(page).toHaveURL(/orden=-Nombre/);
 
@@ -155,7 +157,7 @@ test.describe('Listado', () => {
     await expect(page).toHaveURL(/pagina=2/);
     await expect(page).not.toHaveURL(/orden=/);
     await listado.esperarCarga();
-    await expect(listado.paginaActiva()).toHaveText('2');
+    await listado.paginador.esperarPagina(2);
 
     await page.goBack();
     await expect(page).toHaveURL(/\/localidades$/);
@@ -177,7 +179,7 @@ test.describe('Listado', () => {
     const listado = new PaginaListado(page, LOCALIDADES);
     await listado.ir('?q=san&pagina=2&orden=-Nombre');
     await expect(listado.busqueda).toHaveValue('san');
-    await expect(listado.paginaActiva()).toHaveText('2');
+    await listado.paginador.esperarPagina(2);
     const primera = listado.filas.first();
     const nombre = await primera.getByRole('cell').nth(1).innerText();
     await primera.getByRole('link').click();
@@ -196,9 +198,9 @@ test.describe('Listado', () => {
   test('valores inválidos en la URL se reemplazan por los por defecto', async ({ page }) => {
     const listado = new PaginaListado(page, PROVINCIAS);
     await listado.ir('?tam=7&orden=-Inexistente&pagina=abc');
-    await expect(listado.filasPorPagina).toHaveValue('25');
+    await expect(listado.filasPorPagina).toHaveText('25');
     await expect(listado.encabezado('Nombre')).toHaveAttribute('aria-sort', 'ascending');
-    await expect(listado.paginaActiva()).toHaveText('1');
+    await listado.paginador.esperarPagina(1);
     await expect(listado.filas).toHaveCount(25);
   });
 
@@ -207,7 +209,7 @@ test.describe('Listado', () => {
     const ultima = Math.ceil((await apiAdmin.contar('Provincias')) / 25);
     await listado.ir('?pagina=999');
     await expect(page).toHaveURL(new RegExp(`pagina=${ultima}$`));
-    await expect(listado.paginaActiva()).toHaveText(String(ultima));
+    await listado.paginador.esperarPagina(ultima);
     await expect(listado.filas.first()).toBeVisible();
   });
 

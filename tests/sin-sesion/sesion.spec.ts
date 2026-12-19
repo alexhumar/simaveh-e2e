@@ -1,7 +1,7 @@
 import { expect, test } from '../../src/fixtures';
 import { PASSWORD_E2E } from '../../src/entorno';
 import { Layout } from '../../src/paginas/layout';
-import { notificacion } from '../../src/paginas/controles';
+import { dialogoListo, notificacion } from '../../src/paginas/controles';
 import { PaginaLogin } from '../../src/paginas/login';
 import { OPCIONES_CONTEXTO, paginaConSesion, sesionGuardada } from '../../src/sesion';
 
@@ -66,6 +66,7 @@ test.describe('Sesión', () => {
 
     await layout.avisoCambiarPassword.getByRole('button', { name: 'Cambiar contraseña' }).click();
     const dialogo = page.getByRole('dialog', { name: 'Cambiar contraseña' });
+    await dialogoListo(dialogo);
     const completar = async (actual: string, nueva: string, repetir: string) => {
       await dialogo.getByLabel('Contraseña actual').fill(actual);
       await dialogo.getByLabel('Contraseña nueva', { exact: true }).fill(nueva);

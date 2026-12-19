@@ -33,7 +33,7 @@ export function versionesDeclaradas(): Declaracion {
   return { version, compatibilidad };
 }
 
-/** Version de la UI: la de su package.json (el Vite de la suite sirve ese mismo codigo). */
+/** Version de la UI: la de su package.json (el servidor de desarrollo de la suite sirve ese mismo codigo). */
 export function versionUi(): string {
   return leerJson<{ version: string }>(path.join(DIR_UI, 'package.json')).version;
 }
