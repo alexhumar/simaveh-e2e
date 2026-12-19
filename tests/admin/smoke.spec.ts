@@ -21,7 +21,9 @@ for (const e of ENTIDADES) {
     const clave = (await primera.getByRole('cell').first().innerText()).trim();
     const busqueda = e.claveTexto ? clave : clave.replace(/\./g, '');
     await listado.buscar(busqueda);
-    await expect(listado.fila(new RegExp(`^${clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)).first()).toBeVisible();
+    await expect(
+      listado.fila(new RegExp(`^\\s*${clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)).first(),
+    ).toBeVisible();
 
     // Detalle.
     await listado.filas.first().getByRole('link').click();
