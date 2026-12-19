@@ -12,7 +12,8 @@ export const nombreExacto = (texto: string) => new RegExp(`^${escaparRegex(texto
 
 /** Select no buscable (mat-select: enums, filas por pagina, rol): abre el desplegable y elige la opcion. */
 export async function elegirOpcion(page: Page, combobox: Locator, opcion: string) {
-  await combobox.click();
+  // Con el teclado: en el paginador, Material pone su area tactil encima del select.
+  await combobox.press('Enter');
   await page.getByRole('option', { name: opcion, exact: true }).click();
   await expect(combobox).toHaveText(opcion);
 }
@@ -42,40 +43,61 @@ export interface FechaHora {
 
 const dosDigitos = (n: number) => String(n).padStart(2, '0');
 
-/** Bloque de un campo de fecha y hora: el campo de la fecha (con la etiqueta) y el de la hora ("Hora"). */
-function campoFechaHora(page: Page, etiqueta: string) {
-  const fecha = page.getByRole('textbox', { name: nombreExacto(etiqueta) });
-  const bloque = page.locator('app-datetime-input').filter({ has: fecha });
-  return { fecha, hora: bloque.getByRole('combobox', { name: nombreExacto('Hora') }) };
-}
+const campoFechaHora = (page: Page, etiqueta: string) => page.getByLabel(nombreExacto(etiqueta));
 
-/**
- * Campo de fecha y hora (datepicker y timepicker de Material): se escriben la fecha (dd/mm/aaaa) y la hora (HH:mm),
- * como lo haria alguien con el teclado, y se verifica lo que muestran.
- */
+/** Campo de fecha y hora del navegador (`datetime-local`): su valor es siempre `aaaa-mm-ddTHH:mm`, en hora local. */
 export async function elegirFechaHora(page: Page, etiqueta: string, f: FechaHora) {
-  const { fecha, hora } = campoFechaHora(page, etiqueta);
-  const textoFecha = `${dosDigitos(f.dia)}/${dosDigitos(f.mes)}/${f.anio}`;
-  const textoHora = `${dosDigitos(f.hora)}:${dosDigitos(f.minuto)}`;
-  await fecha.fill(textoFecha);
-  await fecha.blur();
-  await hora.fill(textoHora);
-  await hora.blur();
-  await expect(fecha).toHaveValue(textoFecha);
-  await expect(hora).toHaveValue(textoHora);
+  const campo = campoFechaHora(page, etiqueta);
+  const valor = `${f.anio}-${dosDigitos(f.mes)}-${dosDigitos(f.dia)}T${dosDigitos(f.hora)}:${dosDigitos(f.minuto)}`;
+  await campo.fill(valor);
+  await expect(campo).toHaveValue(valor);
 }
 
-/** Fecha y hora que muestra el campo, como "dd/mm/aaaa HH:mm". */
-export async function valorFechaHora(page: Page, etiqueta: string): Promise<string> {
-  const { fecha, hora } = campoFechaHora(page, etiqueta);
-  return `${await fecha.inputValue()} ${await hora.inputValue()}`.trim();
-}
+/** Fecha y hora cargadas en el campo, como "aaaa-mm-ddTHH:mm". */
+export const valorFechaHora = (page: Page, etiqueta: string) => campoFechaHora(page, etiqueta).inputValue();
 
 /** Tarjeta (mat-card): datos del detalle, colecciones, tarjetas del inicio. */
 export const TARJETA = 'mat-card';
 
-/** Notificacion (exito o error) con un texto: el contenido del snackbar, con role="status". */
-export const notificacion = (page: Page, texto: string | RegExp) => page.getByRole('status').filter({ hasText: texto });
+/** Notificacion (exito o error) con un texto: el snackbar de Material. */
+export const notificacion = (page: Page, texto: string | RegExp) =>
+  page.locator('mat-snack-bar-container').filter({ hasText: texto });
+
+/**
+ * Espera a que el dialogo termine de abrirse. Material lleva el foco a su primer control 150 ms despues: lo que se
+ * escriba antes en otro campo puede terminar en ese.
+ */
+export async function dialogoListo(dialogo: Locator) {
+  await expect(dialogo.locator(':focus')).toBeVisible();
+}
+
+/** Paginador de Material: su rango dice que se ve y el total ("26 – 50 de 312"). */
+export class Paginador {
+  readonly rango: Locator;
+
+  constructor(readonly paginador: Locator) {
+    this.rango = paginador.getByRole('status');
+  }
+
+  boton(nombre: 'Primera página' | 'Página anterior' | 'Página siguiente' | 'Última página') {
+    return this.paginador.getByRole('button', { name: nombre, exact: true });
+  }
+
+  async total(): Promise<number> {
+    const texto = (await this.rango.innerText()).trim();
+    return Number(texto.split(' de ')[1].replace(/\./g, ''));
+  }
+
+  async esperarTotal(total: number) {
+    await expect(this.rango).toHaveText(new RegExp(` de ${total.toLocaleString('es-AR').replace(/\./g, '\\.')}\\s*$`));
+  }
+
+  /** Verifica la pagina actual (desde 1) por el primer registro del rango. */
+  async esperarPagina(pagina: number, filas = 25) {
+    const desde = ((pagina - 1) * filas + 1).toLocaleString('es-AR').replace(/\./g, '\\.');
+    await expect(this.rango).toHaveText(new RegExp(`^\\s*${desde} – `));
+  }
+}
 
 /** Mensaje de validacion de un campo de formulario (mat-error de su mat-form-field). */
 export function errorDeCampo(contenedor: Locator, etiqueta: string) {

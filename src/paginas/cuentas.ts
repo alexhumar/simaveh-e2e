@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { elegirEnBuscador, elegirOpcion, errorDeCampo, escaparRegex, nombreExacto } from './controles';
+import { dialogoListo, elegirEnBuscador, elegirOpcion, errorDeCampo, escaparRegex, nombreExacto } from './controles';
 
 /** Pantalla /administracion/cuentas. */
 export class PaginaCuentas {
@@ -32,8 +32,10 @@ export class PaginaCuentas {
     return item;
   }
 
-  modal(titulo: string | RegExp) {
-    return new ModalCuenta(this.page, this.page.getByRole('dialog', { name: titulo }));
+  async modal(titulo: string | RegExp) {
+    const dialogo = this.page.getByRole('dialog', { name: titulo });
+    await dialogoListo(dialogo);
+    return new ModalCuenta(this.page, dialogo);
   }
 }
 

@@ -94,8 +94,8 @@ Se leen de `.env` (copiar `.env.example`). Todas tienen default.
 Cada version de los tests declara en `package.json` con que versiones de la API y la UI es compatible (rangos semver):
 
 ```json
-"version": "0.2.0",
-"compatibilidad": { "api": "~0.12.1", "ui": "~0.8.0" }
+"version": "0.3.0",
+"compatibilidad": { "api": "~0.12.1", "ui": "~0.9.0" }
 ```
 
 Si `../simaveh` o `../simaveh-ui` estan en una version fuera de esos rangos, la corrida aborta antes de levantar el entorno con un mensaje que dice que se encontro y que se esperaba. El proyecto `versiones` repite la verificacion contra la API y la UI que realmente corren. Para correr igual (por ejemplo, al adaptar la suite a una version nueva): `E2E_IGNORAR_VERSIONES=1 npm test`. El reporte HTML registra contra que versiones corrio.

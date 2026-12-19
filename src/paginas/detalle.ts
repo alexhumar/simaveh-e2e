@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Entidad } from '../entidades';
-import { TARJETA, elegirEnBuscador } from './controles';
+import { Paginador, TARJETA, elegirEnBuscador } from './controles';
 
 /** Detalle generico /:slug/:id. */
 export class PaginaDetalle {
@@ -56,7 +56,7 @@ export class PaginaDetalle {
 /** Tarjeta de una relacion de coleccion en el detalle. */
 export class TarjetaColeccion {
   readonly tarjeta: Locator;
-  readonly total: Locator;
+  readonly paginador: Paginador;
   readonly buscador: Locator;
   readonly agregar: Locator;
   readonly elementos: Locator;
@@ -70,10 +70,10 @@ export class TarjetaColeccion {
       .getByRole('main')
       .locator(TARJETA)
       .filter({ has: page.getByRole('heading', { level: 4, name: nombre, exact: true }) });
-    this.total = this.tarjeta.locator('xpath=.//h4/following-sibling::*[1]');
+    this.paginador = new Paginador(this.tarjeta.getByRole('group', { name: `Páginas de ${nombre}`, exact: true }));
     this.buscador = this.tarjeta.getByRole('combobox');
     this.agregar = this.tarjeta.getByRole('button', { name: 'Agregar' });
-    this.elementos = this.tarjeta.getByRole('row');
+    this.elementos = this.tarjeta.getByRole('listitem');
     this.vacia = this.tarjeta.getByText('Sin elementos.');
   }
 

@@ -54,6 +54,23 @@ test.describe('Grupos de modelo: relación simple', () => {
     expect(guardado.Marca.Id).toBe(otra.Id);
   });
 
+  test('en la edición, borrar la relación asignada da error y no se guarda', async ({ page, apiAdmin }) => {
+    const marca = await crearMarca(apiAdmin);
+    const grupo = await crearGrupoModelo(apiAdmin, marca.Id);
+    const form = new PaginaFormulario(page, GRUPOS);
+    await form.irEdicion(grupo.Id);
+    // Texto que no corresponde a ninguna opcion: al salir, el campo queda vacio y obligatorio.
+    await form.combobox('Marca').fill('zzzz-no-existe-zzzz');
+    await expect(page.getByRole('option', { name: 'Sin resultados' })).toBeVisible();
+    await form.combobox('Marca').press('Tab');
+    await expect(form.combobox('Marca')).toHaveValue('');
+    await expect(form.errorDe('Marca')).toHaveText('Campo obligatorio.');
+    await form.guardar.click();
+    await expect(page).toHaveURL(new RegExp(`/grupos-modelo/${grupo.Id}/editar$`));
+    const guardado = await apiAdmin.obtener<{ Marca: { Id: number } }>('GruposModelo', grupo.Id, { $expand: 'Marca' });
+    expect(guardado.Marca.Id).toBe(marca.Id);
+  });
+
   test('en el alta la relación elegida se puede borrar antes de guardar', async ({ page, apiAdmin }) => {
     const marca = await crearMarca(apiAdmin);
     const form = new PaginaFormulario(page, GRUPOS);

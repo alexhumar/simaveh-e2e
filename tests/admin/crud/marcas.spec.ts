@@ -82,12 +82,12 @@ test.describe('Marcas: CRUD y colección', () => {
     await detalle.esperarCarga();
 
     const marcas = detalle.coleccion('Marcas');
-    await expect(marcas.total).toHaveText('0');
+    await marcas.paginador.esperarTotal(0);
     await expect(marcas.vacia).toBeVisible();
     await expect(marcas.agregar).toBeDisabled();
 
     await marcas.agregarElemento(String(marca.Nombre));
-    await expect(marcas.total).toHaveText('1');
+    await marcas.paginador.esperarTotal(1);
     await expect(marcas.elemento(String(marca.Nombre))).toHaveAttribute('href', `/marcas/${marca.Id}`);
     expect(await apiAdmin.listar(`CategoriasMarca(${categoria.Id})/Marcas`)).toHaveLength(1);
 
@@ -100,9 +100,9 @@ test.describe('Marcas: CRUD y colección', () => {
     const detalleMarca = new PaginaDetalle(page, MARCAS);
     await detalleMarca.ir(marca.Id);
     const categorias = detalleMarca.coleccion('Categorías');
-    await expect(categorias.total).toHaveText('1');
+    await categorias.paginador.esperarTotal(1);
     await categorias.quitar(String(categoria.Nombre));
-    await expect(categorias.total).toHaveText('0');
+    await categorias.paginador.esperarTotal(0);
     await expect(categorias.vacia).toBeVisible();
     expect(await apiAdmin.listar(`Marcas(${marca.Id})/Categorias`)).toHaveLength(0);
   });
@@ -117,7 +117,7 @@ test.describe('Marcas: CRUD y colección', () => {
     expect((await apiAdmin.listar(`Marcas(${marca.Id})/Categorias`)).map((c) => c.Id)).toEqual([categoria.Id]);
   });
 
-  test('si la API rechaza agregar a la colección, avisa con una notificación roja', async ({ page, apiAdmin }) => {
+  test('si la API rechaza agregar a la colección, avisa con una notificación', async ({ page, apiAdmin }) => {
     const categoria = await crearCategoriaMarca(apiAdmin);
     const marca = await crearMarca(apiAdmin);
     await page.route('**/simaveh/CategoriasMarca(*)/Marcas/$ref', (route) =>
@@ -135,7 +135,7 @@ test.describe('Marcas: CRUD y colección', () => {
     const aviso = notificacion(page, 'No se pudo actualizar la relación');
     await expect(aviso).toBeVisible();
     await expect(aviso).toContainText('Relación rechazada (e2e).');
-    await expect(marcas.total).toHaveText('0');
+    await marcas.paginador.esperarTotal(0);
   });
 
   test('la colección se pagina de a 10 y al quitar el último de una página pasa a la anterior', async ({
@@ -153,14 +153,14 @@ test.describe('Marcas: CRUD y colección', () => {
     const detalle = new PaginaDetalle(page, entidad('CategoriasMarca'));
     await detalle.ir(categoria.Id);
     const marcas = detalle.coleccion('Marcas');
-    await expect(marcas.total).toHaveText('11');
+    await marcas.paginador.esperarTotal(11);
     await expect(marcas.tarjeta.getByRole('link')).toHaveCount(10);
 
-    await marcas.tarjeta.getByRole('button', { name: '2', exact: true }).click();
+    await marcas.paginador.boton('Página siguiente').click();
     await expect(marcas.tarjeta.getByRole('link')).toHaveCount(1);
     const ultimo = (await marcas.tarjeta.getByRole('link').innerText()).trim();
     await marcas.quitar(ultimo);
-    await expect(marcas.total).toHaveText('10');
+    await marcas.paginador.esperarTotal(10);
     await expect(marcas.tarjeta.getByRole('link')).toHaveCount(10);
   });
 

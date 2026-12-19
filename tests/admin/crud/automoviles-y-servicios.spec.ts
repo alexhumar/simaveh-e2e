@@ -26,6 +26,9 @@ test.describe('Automóviles (Administrador)', () => {
     await form.completarTexto('Kilometraje', '12345,5');
     await form.completarTexto('Año fabricación', '2019');
     await form.completarTexto('Patente', nueva);
+    // Al salir del campo, el kilometraje toma el separador de miles y el año no.
+    await expect(form.texto('Kilometraje')).toHaveValue('12.345,5');
+    await expect(form.texto('Año fabricación')).toHaveValue('2019');
     await form.completarTexto('Número chasis', `CH${entero(100000, 999999)}`);
     await form.elegirRelacion('Modelo vehículo', datosBase.modeloNombre);
     await form.elegirRelacion('Usuario', PERSONA, CUENTA_USUARIO.persona.apellido);
@@ -36,7 +39,7 @@ test.describe('Automóviles (Administrador)', () => {
     // El titulo es la patente con formato de placa.
     await expect(detalle.titulo).toHaveText(placa(nueva));
     await expect(detalle.valor('Kilometraje')).toHaveText('12.345,5');
-    await expect(detalle.valor('Año fabricación')).toHaveText('2.019');
+    await expect(detalle.valor('Año fabricación')).toHaveText('2019');
     await expect(detalle.valor('Código color pintura')).toHaveText('—');
     await expect(detalle.valor('Modelo vehículo')).toHaveText(datosBase.modeloNombre);
     await expect(detalle.valor('Usuario')).toHaveText(PERSONA);
@@ -58,6 +61,13 @@ test.describe('Automóviles (Administrador)', () => {
   test('obligatorios del contrato y reglas del dominio que valida la API', async ({ page }) => {
     const form = new PaginaFormulario(page, AUTOS);
     await form.irAlta();
+    // El error aparece al salir del campo, sin esperar a guardar; los demas, todavia no.
+    await form.texto('Kilometraje').focus();
+    await expect(form.errorDe('Kilometraje')).toHaveCount(0);
+    await form.texto('Kilometraje').blur();
+    await expect(form.errorDe('Kilometraje')).toHaveText('Campo obligatorio.');
+    await expect(form.errorDe('Año fabricación')).toHaveCount(0);
+
     await form.guardar.click();
     // Kilometraje y Año fabricacion no son nullable en el contrato: los valida la interfaz.
     await expect(form.errorDe('Kilometraje')).toHaveText('Campo obligatorio.');
@@ -164,7 +174,7 @@ test.describe('Servicios de reparadores (Administrador)', () => {
     const servicio = await crearServicio(apiAdmin, auto.Id);
     const form = new PaginaFormulario(page, SERVICIOS);
     await form.irEdicion(servicio.Id);
-    await expect.poll(() => form.valorFechaHora('Fecha inicio')).toBe('10/01/2026 09:00');
+    await expect.poll(() => form.valorFechaHora('Fecha inicio')).toBe('2026-01-10T09:00');
     await form.elegirFechaHora('Fecha fin', { anio: 2026, mes: 1, dia: 12, hora: 17, minuto: 45 });
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(SERVICIOS, 'actualizad'))).toBeVisible();

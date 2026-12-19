@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { esquemaDe } from './controles';
+import { dialogoListo, esquemaDe } from './controles';
 
 /** Header, menu lateral y avisos comunes a todas las pantallas con sesion. */
 export class Layout {
@@ -63,7 +63,9 @@ export class Layout {
   async abrirCambioPassword() {
     const menu = await this.abrirMenuCuenta();
     await menu.getByRole('menuitem', { name: 'Cambiar contraseña' }).click();
-    return new ModalCambioPassword(this.page);
+    const modal = new ModalCambioPassword(this.page);
+    await dialogoListo(modal.dialogo);
+    return modal;
   }
 }
 

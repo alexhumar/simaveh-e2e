@@ -145,7 +145,7 @@ test.describe('Rol Usuario: sus datos', () => {
     await listado.ir();
     await expect(listado.tabla.getByText('Todavía no hay registros.')).toBeVisible();
     await expect(listado.tabla.getByRole('link', { name: 'Nuevo mantenimiento' })).toBeVisible();
-    await expect(listado.total).toHaveText('0 mantenimientos');
+    await listado.paginador.esperarTotal(0);
     await page.context().close();
   });
 

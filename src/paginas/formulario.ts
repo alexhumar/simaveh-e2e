@@ -69,7 +69,7 @@ export class PaginaFormulario {
     await elegirFechaHora(this.page, etiqueta, valor);
   }
 
-  /** Fecha y hora mostradas en un campo de fecha, como "dd/mm/aaaa HH:mm". */
+  /** Fecha y hora mostradas en un campo de fecha, como "aaaa-mm-ddTHH:mm". */
   valorFechaHora(etiqueta: string) {
     return valorFechaHora(this.page, etiqueta);
   }

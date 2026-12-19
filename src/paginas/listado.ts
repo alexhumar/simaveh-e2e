@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { textoNuevo, type Entidad } from '../entidades';
-import { elegirOpcion } from './controles';
+import { Paginador, elegirOpcion } from './controles';
 
 /** Listado generico /:slug. */
 export class PaginaListado {
@@ -10,8 +10,7 @@ export class PaginaListado {
   readonly filasPorPagina: Locator;
   readonly tabla: Locator;
   readonly filas: Locator;
-  readonly total: Locator;
-  readonly paginador: Locator;
+  readonly paginador: Paginador;
 
   constructor(
     readonly page: Page,
@@ -27,10 +26,7 @@ export class PaginaListado {
     this.tabla = page.getByRole('main').getByRole('table');
     // Filas de datos: las que tienen el link al detalle en la primera columna.
     this.filas = this.tabla.getByRole('row').filter({ has: page.getByRole('cell').first().getByRole('link') });
-    const plural = entidad.plural.toLowerCase();
-    const singular = entidad.singular.toLowerCase();
-    this.total = page.getByText(new RegExp(`^[\\d.]+ (${plural}|${singular})$`));
-    this.paginador = page.getByRole('main').getByRole('navigation', { name: 'Paginación' });
+    this.paginador = new Paginador(page.getByRole('main').getByRole('group', { name: 'Paginación' }));
   }
 
   async ir(query = '') {
@@ -45,9 +41,8 @@ export class PaginaListado {
     await expect(this.tabla).toHaveCSS('opacity', '1');
   }
 
-  async totalRegistros(): Promise<number> {
-    const texto = (await this.total.textContent()) ?? '';
-    return Number(texto.split(' ')[0].replace(/\./g, ''));
+  totalRegistros(): Promise<number> {
+    return this.paginador.total();
   }
 
   async buscar(texto: string) {
@@ -84,13 +79,11 @@ export class PaginaListado {
     return this.filas.filter({ hasText: texto });
   }
 
-  async irAPagina(n: number) {
-    await this.paginador.getByRole('button', { name: String(n), exact: true }).click();
-    await expect(this.paginaActiva()).toHaveText(String(n));
+  /** Pasa a la pagina siguiente y espera sus datos. */
+  async irAPaginaSiguiente() {
+    const rango = (await this.paginador.rango.innerText()).trim();
+    await this.paginador.boton('Página siguiente').click();
+    await expect(this.paginador.rango).not.toHaveText(rango);
     await this.esperarCarga();
-  }
-
-  paginaActiva() {
-    return this.paginador.locator('[aria-current="page"]');
   }
 }
