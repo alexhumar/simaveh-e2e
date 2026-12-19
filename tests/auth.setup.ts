@@ -19,7 +19,7 @@ import { estadoConSesion } from '../src/sesion';
  *  - Con la cuenta inicial admin/admin (que no se modifica) crea e2e-admin (Administrador) y e2e-usuario (Usuario,
  *    con una persona nueva). Cada una cambia su contraseña, asi no tienen el aviso de "Cambiá tu contraseña".
  *  - Guarda la sesion de cada una como la guarda el front (localStorage), para los proyectos "admin" y "usuario".
- *  - Crea el dataset base (un registro de cada entidad no sembrada) y guarda sus Ids.
+ *  - Crea el dataset base (ver `DatosBase` en `src/api/fabricas.ts`) y guarda sus Ids.
  */
 setup('cuentas, sesiones y datos base', async () => {
   setup.setTimeout(120_000);
