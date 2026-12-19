@@ -168,9 +168,10 @@ export async function crearUsuarioDominio(api: ApiSimaveh, apellido = unico('Per
 }
 
 /**
- * Dataset base: un registro de cada entidad que no viene sembrada, con sus relaciones, para que el smoke recorra el
- * detalle y la edicion de las 33 entidades. Lo crea el proyecto "setup" con la cuenta e2e-admin; los vehiculos, el
- * servicio, el mantenimiento y el telefono son de la persona de e2e-usuario.
+ * Dataset base: un registro propio de las entidades de catalogo y de uso, con sus relaciones, para que el smoke
+ * recorra el detalle y la edicion de las 33 entidades. Varias ya vienen sembradas desde la API 0.13, pero la suite no
+ * depende de esos datos. Lo crea el proyecto "setup" con la cuenta e2e-admin; los vehiculos, el servicio, el
+ * mantenimiento y el telefono son de la persona de e2e-usuario.
  */
 export interface DatosBase {
   /** Sufijo de los nombres del dataset de esta corrida ("E2E Base Modelo <sufijo>"). */
