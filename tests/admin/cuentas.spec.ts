@@ -3,7 +3,7 @@ import { login } from '../../src/api/cliente';
 import { crearUsuarioDominio } from '../../src/api/fabricas';
 import { unico } from '../../src/datos';
 import { ADMIN_INICIAL, CUENTA_ADMIN, CUENTA_USUARIO, PASSWORD_E2E } from '../../src/entorno';
-import { notificacion } from '../../src/paginas/controles';
+import { activar, notificacion } from '../../src/paginas/controles';
 import { PaginaCuentas } from '../../src/paginas/cuentas';
 
 const nombreCuenta = () => unico('ui').toLowerCase().replace(/ /g, '-');
@@ -38,8 +38,8 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
-    const modal = cuentas.modal('Nueva cuenta');
-    await expect(modal.dialogo.getByRole('combobox', { name: 'Rol' })).toHaveValue('Usuario');
+    const modal = await cuentas.modal('Nueva cuenta');
+    await expect(modal.dialogo.getByRole('combobox', { name: 'Rol' })).toHaveText('Usuario');
     await expect(modal.dialogo).toContainText(
       'Al menos 8 caracteres, con un número y una minúscula. El titular deberá cambiarla.',
     );
@@ -74,7 +74,7 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
-    const modal = cuentas.modal('Nueva cuenta');
+    const modal = await cuentas.modal('Nueva cuenta');
     await modal.campo('Usuario').fill(usuario);
     await modal.campo('Contraseña inicial').fill(PASSWORD_E2E);
     await modal.campo('Repetir contraseña').fill(PASSWORD_E2E);
@@ -92,7 +92,7 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
-    const modal = cuentas.modal('Nueva cuenta');
+    const modal = await cuentas.modal('Nueva cuenta');
     await modal.campo('Usuario').fill(usuario);
     await modal.campo('Contraseña inicial').fill(PASSWORD_E2E);
     await modal.campo('Repetir contraseña').fill(PASSWORD_E2E);
@@ -112,7 +112,7 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
-    const modal = cuentas.modal('Nueva cuenta');
+    const modal = await cuentas.modal('Nueva cuenta');
     await modal.guardar.click();
     await expect(modal.errorDe('Usuario')).toHaveText('Ingresá el usuario.');
     await expect(modal.errorDe('Contraseña inicial')).toHaveText('Ingresá la contraseña.');
@@ -160,12 +160,12 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await cuentas.nuevaCuenta.click();
-    let modal = cuentas.modal('Nueva cuenta');
+    let modal = await cuentas.modal('Nueva cuenta');
     await modal.campo('Usuario').fill('borrador');
     await modal.dialogo.getByRole('button', { name: 'Cancelar' }).click();
     await expect(modal.dialogo).toBeHidden();
     await cuentas.nuevaCuenta.click();
-    modal = cuentas.modal('Nueva cuenta');
+    modal = await cuentas.modal('Nueva cuenta');
     await expect(modal.campo('Usuario')).toHaveValue('');
   });
 
@@ -178,14 +178,14 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await (await cuentas.accion(cuenta.usuario, 'Editar')).click();
-    const modal = cuentas.modal(`Editar cuenta ${cuenta.usuario}`);
+    const modal = await cuentas.modal(`Editar cuenta ${cuenta.usuario}`);
     // El usuario no se edita; la persona actual aparece con su nombre.
     await expect(modal.campo('Usuario')).toHaveCount(0);
     await expect(modal.dialogo.getByRole('combobox', { name: 'Persona vinculada (Usuario)' })).toHaveValue(
       `${persona.Apellido}, ${persona.Nombre}`,
     );
     await modal.campo('Email').fill(`${cuenta.usuario}@editado.com`);
-    await modal.dialogo.getByRole('switch', { name: 'Bloqueada (no puede iniciar sesión)' }).check({ force: true });
+    await activar(modal.dialogo.getByRole('switch', { name: 'Bloqueada (no puede iniciar sesión)' }));
     await modal.guardar.click();
 
     await expect(notificacion(page, 'Cuenta actualizada.')).toBeVisible();
@@ -201,7 +201,7 @@ test.describe('Administración de cuentas', () => {
     await cuentas.ir();
     await expect(cuentas.fila(cuenta.usuario)).not.toContainText('Debe cambiar contraseña');
     await (await cuentas.accion(cuenta.usuario, 'Restablecer contraseña')).click();
-    const modal = cuentas.modal(`Restablecer contraseña de ${cuenta.usuario}`);
+    const modal = await cuentas.modal(`Restablecer contraseña de ${cuenta.usuario}`);
     await modal.campo('Contraseña nueva').fill('restablecida-1');
     await modal.campo('Repetir contraseña').fill('distinta-1');
     await modal.guardar.click();
@@ -222,7 +222,7 @@ test.describe('Administración de cuentas', () => {
     await page.keyboard.press('Escape');
 
     await (await cuentas.accion(cuenta.usuario, 'Eliminar')).click();
-    const modal = cuentas.modal('Eliminar cuenta');
+    const modal = await cuentas.modal('Eliminar cuenta');
     await expect(modal.dialogo).toContainText(
       `¿Eliminar la cuenta ${cuenta.usuario}? No podrá volver a iniciar sesión. Los datos del sistema (vehículos, mantenimientos) no se borran.`,
     );
@@ -236,7 +236,7 @@ test.describe('Administración de cuentas', () => {
     const cuentas = new PaginaCuentas(page);
     await cuentas.ir();
     await (await cuentas.accion(cuenta.usuario, 'Editar')).click();
-    const modal = cuentas.modal(`Editar cuenta ${cuenta.usuario}`);
+    const modal = await cuentas.modal(`Editar cuenta ${cuenta.usuario}`);
     await modal.elegirRol('Administrador');
     await modal.guardar.click();
     await expect(notificacion(page, 'Cuenta actualizada.')).toBeVisible();
