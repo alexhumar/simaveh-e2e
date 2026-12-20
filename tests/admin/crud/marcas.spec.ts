@@ -64,13 +64,36 @@ test.describe('Marcas: CRUD y colección', () => {
     expect(await apiAdmin.contar('Marcas', `Nombre eq '${nombre}'`)).toBe(0);
   });
 
+  test('el nombre obligatorio lo valida la interfaz, sin enviar nada', async ({ page }) => {
+    const form = new PaginaFormulario(page, MARCAS);
+    const escrituras = form.registrarEscrituras();
+    await form.irAlta();
+    // Desde la API 0.14.0 el contrato marca Nombre como obligatorio (antes lo rechazaba la API al guardar).
+    await form.guardar.click();
+    await expect(form.errorDe('Nombre')).toHaveText('Campo obligatorio.');
+    await form.completarTexto('Nombre', '   ');
+    await form.guardar.click();
+    await expect(form.errorDe('Nombre')).toHaveText('Campo obligatorio.');
+    await expect(page).toHaveURL(/\/marcas\/nueva$/);
+    expect(escrituras).toEqual([]);
+  });
+
   test('un error de validación de la API se muestra en "No se pudo guardar"', async ({ page }) => {
+    // Las reglas que la interfaz conoce no llegan a la API: se simula una que solo valida la API.
+    await page.route('**/simaveh/Marcas', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({
+            status: 400,
+            contentType: 'application/json',
+            body: JSON.stringify({ value: ['Marca rechazada por la API (e2e).'] }),
+          })
+        : route.continue(),
+    );
     const form = new PaginaFormulario(page, MARCAS);
     await form.irAlta();
-    // El contrato no marca Nombre como obligatorio: lo rechaza la API.
+    await form.completarTexto('Nombre', unico('Marca rechazada'));
     await form.guardar.click();
-    await expect(form.errorGuardar).toBeVisible();
-    await expect(form.errorGuardar).toContainText('Nombre');
+    await expect(form.errorGuardar).toContainText('Marca rechazada por la API (e2e).');
     await expect(page).toHaveURL(/\/marcas\/nueva$/);
   });
 

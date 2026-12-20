@@ -40,6 +40,18 @@ export class PaginaFormulario {
     await expect(this.guardar).toBeVisible();
   }
 
+  /**
+   * Registra desde ahora los pedidos de escritura (POST/PUT/PATCH/DELETE) a la API: sirve para comprobar que un
+   * error de validacion de la interfaz no envio nada.
+   */
+  registrarEscrituras(): string[] {
+    const escrituras: string[] = [];
+    this.page.on('request', (r) => {
+      if (r.method() !== 'GET' && r.url().includes('/simaveh/')) escrituras.push(`${r.method()} ${r.url()}`);
+    });
+    return escrituras;
+  }
+
   texto(etiqueta: string) {
     return this.formulario.getByRole('textbox', { name: nombreExacto(etiqueta) });
   }
