@@ -85,7 +85,8 @@ test.describe('Marcas: CRUD y colección', () => {
         ? route.fulfill({
             status: 400,
             contentType: 'application/json',
-            body: JSON.stringify({ value: ['Marca rechazada por la API (e2e).'] }),
+            // Como responde la API desde la 0.16.0: una lista de mensajes, tambien en las rutas OData.
+            body: JSON.stringify(['Marca rechazada por la API (e2e).']),
           })
         : route.continue(),
     );
