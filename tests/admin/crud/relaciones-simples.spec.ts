@@ -43,7 +43,7 @@ test.describe('Grupos de modelo: relación simple', () => {
     const form = new PaginaFormulario(page, GRUPOS);
     await form.irEdicion(grupo.Id);
     await expect(form.combobox('Marca')).toHaveValue(String(marca.Nombre));
-    // Sin boton para limpiar: la API no tiene DELETE $ref para las relaciones simples.
+    // Sin boton para limpiar: por diseño, las relaciones simples no se vacian (no hay DELETE $ref).
     await expect(form.formulario.getByRole('button', { name: 'Quitar selección' })).toHaveCount(0);
 
     await form.elegirRelacion('Marca', String(otra.Nombre));
