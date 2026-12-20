@@ -11,7 +11,8 @@ export class Layout {
   readonly avisoSinPersona: Locator;
 
   constructor(readonly page: Page) {
-    this.titulo = page.getByRole('banner').getByRole('link').filter({ hasText: 'SiMaVeh' });
+    // En el escritorio, el nombre esta en el cartel del menu; en el celular, en la barra superior.
+    this.titulo = page.getByRole('link').filter({ hasText: 'SiMaVeh' });
     this.versiones = page.getByRole('banner').getByText(/^UI v\d+\.\d+\.\d+/);
     this.botonCuenta = page.getByRole('button', { name: 'Cuenta' });
     this.menu = page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Inicio' }) });

@@ -1,7 +1,7 @@
 // Levanta el front en modo desarrollo para la suite e2e, con el proxy apuntando a la API e2e.
 // Usa el cliente generado que ya esta en simaveh-ui (no corre api:gen).
-//   - UI 0.8 en adelante (Angular): `ng serve`, destino del proxy en API_PROXY_TARGET (proxy.conf.mjs).
-//   - UI hasta 0.7 (React + Vite): `vite`, destino del proxy en VITE_API_PROXY_TARGET.
+//   - UI 0.8 y 0.9 (Angular): `ng serve`, destino del proxy en API_PROXY_TARGET (proxy.conf.mjs).
+//   - Las demas (React hasta la 0.7, Vue en la 0.10): `vite`, destino del proxy en VITE_API_PROXY_TARGET.
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';

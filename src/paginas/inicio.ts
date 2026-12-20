@@ -13,7 +13,7 @@ export class PaginaInicio {
     this.proximos = page
       .getByRole('main')
       .locator(TARJETA)
-      .filter({ has: page.getByRole('heading', { level: 4, name: 'Próximos mantenimientos' }) });
+      .filter({ has: page.getByRole('heading', { level: 3, name: 'Próximos mantenimientos' }) });
   }
 
   async ir() {

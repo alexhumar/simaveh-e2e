@@ -34,9 +34,11 @@ export class PaginaDetalle {
     await expect(this.datos).toBeVisible();
   }
 
-  /** Valor mostrado debajo de una etiqueta en la tarjeta de datos (la etiqueta es un elemento sin hijos). */
+  /** Valor de una etiqueta en el bloque de datos (`dt` / `dd`): el link, si es una relacion, o el texto. */
   valor(etiqueta: string) {
-    return this.datos.locator(`xpath=.//*[not(*) and normalize-space(.)="${etiqueta}"]/following-sibling::*[1]`);
+    return this.datos.locator(
+      `xpath=.//dt[normalize-space(.)="${etiqueta}"]/following-sibling::dd[1]/descendant-or-self::*[not(*)]`,
+    );
   }
 
   /** Tarjeta de una coleccion (ej. "Categorías"). */
@@ -69,7 +71,7 @@ export class TarjetaColeccion {
     this.tarjeta = page
       .getByRole('main')
       .locator(TARJETA)
-      .filter({ has: page.getByRole('heading', { level: 4, name: nombre, exact: true }) });
+      .filter({ has: page.getByRole('heading', { level: 3, name: nombre, exact: true }) });
     this.paginador = new Paginador(this.tarjeta.getByRole('group', { name: `Páginas de ${nombre}`, exact: true }));
     this.buscador = this.tarjeta.getByRole('combobox');
     this.agregar = this.tarjeta.getByRole('button', { name: 'Agregar' });

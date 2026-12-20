@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * Helpers para los controles de Angular Material que no se manejan con un simple `fill`/`click`.
+ * Helpers para los controles de la UI (Reka UI y propios) que no se manejan con un simple `fill`/`click`.
  * Todos ubican los elementos por rol y nombre accesible, como lo haria una persona con un lector de pantalla.
  */
 
@@ -10,9 +10,8 @@ export const escaparRegex = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]
 /** Nombre exacto, tolerando el asterisco de obligatorio que algunos controles suman al texto. */
 export const nombreExacto = (texto: string) => new RegExp(`^${escaparRegex(texto)}(\\s*\\*)?$`);
 
-/** Select no buscable (mat-select: enums, filas por pagina, rol): abre el desplegable y elige la opcion. */
+/** Select no buscable (enums, filas por pagina, rol): abre el desplegable y elige la opcion. */
 export async function elegirOpcion(page: Page, combobox: Locator, opcion: string) {
-  // Con el teclado: en el paginador, Material pone su area tactil encima del select.
   await combobox.press('Enter');
   await page.getByRole('option', { name: opcion, exact: true }).click();
   await expect(combobox).toHaveText(opcion);
@@ -24,7 +23,6 @@ export async function elegirOpcion(page: Page, combobox: Locator, opcion: string
  * lista anterior a la busqueda (que se aplica con debounce), ni una de dos registros que se muestran igual.
  */
 export async function elegirEnBuscador(page: Page, combobox: Locator, opcion: string, busqueda = opcion) {
-  // Foco en vez de click: con el campo vacio, la etiqueta flotante de Material cubre el centro del campo.
   await combobox.focus();
   await combobox.fill(busqueda);
   const candidata = page.getByRole('option', { name: opcion, exact: true });
@@ -56,22 +54,22 @@ export async function elegirFechaHora(page: Page, etiqueta: string, f: FechaHora
 /** Fecha y hora cargadas en el campo, como "aaaa-mm-ddTHH:mm". */
 export const valorFechaHora = (page: Page, etiqueta: string) => campoFechaHora(page, etiqueta).inputValue();
 
-/** Tarjeta (mat-card): datos del detalle, colecciones, tarjetas del inicio. */
-export const TARJETA = 'mat-card';
+/** Bloque de una pantalla: datos del detalle, colecciones, proximos mantenimientos. */
+export const TARJETA = 'section';
 
-/** Notificacion (exito o error) con un texto: el snackbar de Material. */
+/** Notificacion (exito o error) con un texto. */
 export const notificacion = (page: Page, texto: string | RegExp) =>
-  page.locator('mat-snack-bar-container').filter({ hasText: texto });
+  page.locator('[data-notificacion]').filter({ hasText: texto });
 
 /**
- * Espera a que el dialogo termine de abrirse. Material lleva el foco a su primer control 150 ms despues: lo que se
- * escriba antes en otro campo puede terminar en ese.
+ * Espera a que el dialogo termine de abrirse: al hacerlo lleva el foco a su primer control, y lo que se escriba antes en
+ * otro campo puede terminar en ese.
  */
 export async function dialogoListo(dialogo: Locator) {
   await expect(dialogo.locator(':focus')).toBeVisible();
 }
 
-/** Paginador de Material: su rango dice que se ve y el total ("26 – 50 de 312"). */
+/** Paginador: su rango dice que se ve y el total ("26 – 50 de 312"). */
 export class Paginador {
   readonly rango: Locator;
 
@@ -99,12 +97,12 @@ export class Paginador {
   }
 }
 
-/** Mensaje de validacion de un campo de formulario (mat-error de su mat-form-field). */
+/** Mensaje de validacion de un campo de formulario (el que esta debajo de su control). */
 export function errorDeCampo(contenedor: Locator, etiqueta: string) {
   return contenedor
-    .locator('mat-form-field')
+    .locator('.campo')
     .filter({ has: contenedor.page().getByLabel(nombreExacto(etiqueta)) })
-    .locator('mat-error');
+    .locator('.campo-error');
 }
 
 /** Esquema de color efectivo: el elegido (`color-scheme` de <html>) o el del sistema si no se eligio. */
@@ -122,7 +120,7 @@ export async function idDelDetalle(page: Page, slug: string): Promise<number> {
   return Number(new URL(page.url()).pathname.split('/').pop());
 }
 
-/** Activa un interruptor (role switch): un click y se espera el estado, que Angular aplica un instante despues. */
+/** Activa un interruptor (role switch): un click y se espera el estado, que Vue aplica un instante despues. */
 export async function activar(interruptor: Locator) {
   if (!(await interruptor.isChecked())) await interruptor.click();
   await expect(interruptor).toBeChecked();
