@@ -84,6 +84,7 @@ Se leen de `.env` (copiar `.env.example`). Todas tienen default.
 | `tests/admin/layout.spec.ts`      | Header, versiones, menu por grupos y sus 33 links, tema, burger en pantalla chica, "Pagina no encontrada"                           |
 | `tests/admin/inicio.spec.ts`      | Saludo, tarjetas de totales, proximos mantenimientos (al dia, vencido y proximo)                                                    |
 | `tests/admin/listado.spec.ts`     | Busqueda, orden, paginacion, filas por pagina y estado del listado en la URL                                                        |
+| `tests/admin/busqueda.spec.ts`    | Busqueda por el texto de las relaciones (incluidas las de tipos abstractos), por numeros enteros y por fechas                       |
 | `tests/admin/smoke.spec.ts`       | Las 33 entidades: listado, busqueda, detalle, Editar/Cancelar y Nuevo/Cancelar                                                      |
 | `tests/admin/crud/`               | Altas, ediciones y bajas por la UI: textos, numeros, fechas, enums, switches, relaciones simples, abstractas y colecciones, errores |
 | `tests/admin/cuentas.spec.ts`     | Administracion de cuentas: alta, validaciones, edicion, bloqueo, restablecer, eliminar, cambio de rol                               |
@@ -94,8 +95,8 @@ Se leen de `.env` (copiar `.env.example`). Todas tienen default.
 Cada version de los tests declara en `package.json` con que versiones de la API y la UI es compatible (rangos semver):
 
 ```json
-"version": "0.4.0",
-"compatibilidad": { "api": "~0.13.0", "ui": "~0.9.0" }
+"version": "0.5.0",
+"compatibilidad": { "api": "~0.13.0", "ui": "~0.10.0" }
 ```
 
 Si `../simaveh` o `../simaveh-ui` estan en una version fuera de esos rangos, la corrida aborta antes de levantar el entorno con un mensaje que dice que se encontro y que se esperaba. El proyecto `versiones` repite la verificacion contra la API y la UI que realmente corren. Para correr igual (por ejemplo, al adaptar la suite a una version nueva): `E2E_IGNORAR_VERSIONES=1 npm test`. El reporte HTML registra contra que versiones corrio.
