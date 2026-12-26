@@ -37,10 +37,16 @@ test.describe('Listado', () => {
     await listado.buscar('villa');
     const minusculas = await listado.totalRegistros();
     expect(minusculas).toBeGreaterThan(0);
+    // Busca en los campos de texto y en el texto de la columna de la relación (el nombre del Partido).
     expect(minusculas).toBe(
-      await apiAdmin.contar('Localidades', "contains(tolower(Nombre),'villa') or contains(tolower(CPA),'villa')"),
+      await apiAdmin.contar(
+        'Localidades',
+        "contains(tolower(Nombre),'villa') or contains(tolower(CPA),'villa') or contains(tolower(Partido/Nombre),'villa')",
+      ),
     );
-    for (const nombre of await listado.columna(1)) expect(nombre.toLowerCase()).toContain('villa');
+    const nombres = await listado.columna(1);
+    const partidos = await listado.columna(3);
+    nombres.forEach((nombre, i) => expect(`${nombre} ${partidos[i]}`.toLowerCase()).toContain('villa'));
     await expect(page).toHaveURL(/[?&]q=villa/);
 
     await listado.buscar('VILLA');
@@ -71,14 +77,16 @@ test.describe('Listado', () => {
     await expect(listado.filas.first().getByRole('cell').first()).toHaveText('5');
   });
 
-  test('una entidad sin campos de texto busca solo por Id', async ({ page, datosBase }) => {
+  test('una entidad sin campos de texto propios busca por el texto de sus relaciones', async ({ page, datosBase }) => {
+    // Presiones de neumático: solo números propios, pero la columna Neumático muestra su modelo.
     const listado = new PaginaListado(page, entidad('PresionesNeumatico'));
     await listado.ir();
-    await expect(listado.busqueda).toHaveAttribute('placeholder', 'Buscar por Id...');
-    await listado.buscar('abc');
+    await expect(listado.busqueda).toHaveAttribute('placeholder', 'Buscar...');
+    await listado.buscar('zzzz-no-existe-zzzz');
     await expect(listado.tabla.getByText('No hay resultados para la búsqueda.')).toBeVisible();
-    await listado.buscar(String(datosBase.presionId));
+    await listado.buscar(`E2E Base Neumatico ${datosBase.sufijo}`);
     await expect(listado.filas).toHaveCount(1);
+    await expect(listado.filas.first().getByRole('cell').first()).toHaveText(String(datosBase.presionId));
   });
 
   test('orden por columna: ascendente, descendente; las relaciones no ordenan', async ({ page, apiAdmin }) => {
