@@ -58,8 +58,9 @@ test.describe('Automóviles (Administrador)', () => {
     expect(await apiAdmin.contar('Automoviles', `Patente eq '${nueva}'`)).toBe(0);
   });
 
-  test('obligatorios del contrato y reglas del dominio que valida la API', async ({ page }) => {
+  test('las reglas del dominio vienen del contrato y se validan antes de enviar', async ({ page }) => {
     const form = new PaginaFormulario(page, AUTOS);
+    const escrituras = form.registrarEscrituras();
     await form.irAlta();
     // El error aparece al salir del campo, sin esperar a guardar; los demas, todavia no.
     await form.texto('Kilometraje').focus();
@@ -69,17 +70,26 @@ test.describe('Automóviles (Administrador)', () => {
     await expect(form.errorDe('Año fabricación')).toHaveCount(0);
 
     await form.guardar.click();
-    // Kilometraje y Año fabricacion no son nullable en el contrato: los valida la interfaz.
-    await expect(form.errorDe('Kilometraje')).toHaveText('Campo obligatorio.');
-    await expect(form.errorDe('Año fabricación')).toHaveText('Campo obligatorio.');
+    // Obligatorios del contrato: los numeros y tambien los textos que exige el validador de la API (desde la 0.14.0).
+    for (const campo of ['Kilometraje', 'Año fabricación', 'Patente', 'Número chasis'])
+      await expect(form.errorDe(campo)).toHaveText('Campo obligatorio.');
+    await expect(form.errorDe('Código color pintura')).toHaveCount(0);
 
-    // Año fabricacion > 1890 y patente obligatoria: los valida la API.
-    await form.completarTexto('Kilometraje', '100');
-    await form.completarTexto('Año fabricación', '1800');
+    // Año fabricacion > 1890 (exclusiveMinimum del contrato) y kilometraje >= 0.
+    await form.completarTexto('Kilometraje', '-1');
+    await form.completarTexto('Año fabricación', '1890');
+    await form.completarTexto('Patente', '   ');
     await form.guardar.click();
-    await expect(form.errorGuardar).toBeVisible();
-    await expect(form.errorGuardar).toContainText('Anio Fabricacion');
+    await expect(form.errorDe('Kilometraje')).toHaveText('Mínimo 0.');
+    await expect(form.errorDe('Año fabricación')).toHaveText('Tiene que ser mayor que 1890.');
+    await expect(form.errorDe('Patente')).toHaveText('Campo obligatorio.');
+    await form.completarTexto('Año fabricación', '1891');
+    await expect(form.errorDe('Año fabricación')).toHaveCount(0);
+
+    // Nada llego a la API.
+    await expect(form.errorGuardar).toHaveCount(0);
     await expect(page).toHaveURL(/\/automoviles\/nueva$/);
+    expect(escrituras).toEqual([]);
   });
 });
 
@@ -154,19 +164,36 @@ test.describe('Servicios de reparadores (Administrador)', () => {
     expect((await apiAdmin.obtener<{ Kilometraje: number }>('Automoviles', auto.Id)).Kilometraje).toBe(25000);
   });
 
-  test('una fecha de fin anterior a la de inicio la rechaza la API', async ({ page, apiAdmin }) => {
+  test('una fecha de fin anterior a la de inicio se rechaza antes de enviar (regla entre campos del contrato)', async ({
+    page,
+    apiAdmin,
+  }) => {
     const auto = await crearAutomovil(apiAdmin);
     const { anio, mes } = hoy();
     const form = new PaginaFormulario(page, SERVICIOS);
+    const escrituras = form.registrarEscrituras();
     await form.irAlta();
     await form.elegirFechaHora('Fecha inicio', { anio, mes, dia: 10, hora: 10, minuto: 0 });
     await form.elegirFechaHora('Fecha fin', { anio, mes, dia: 9, hora: 10, minuto: 0 });
     await form.completarTexto('Monto de mano de obra', '1');
-    await form.completarTexto('Kilometraje vehículo', '1');
+    // Kilometraje vehiculo > 0 (exclusiveMinimum del contrato).
+    await form.completarTexto('Kilometraje vehículo', '0');
     await form.elegirRelacion('Vehículo', String(auto.Patente));
     await form.guardar.click();
-    await expect(form.errorGuardar).toBeVisible();
+    // x-simaveh-comparaciones: la API publica la regla en las dos fechas.
+    await expect(form.errorDe('Fecha fin')).toHaveText('No puede ser anterior a «Fecha inicio».');
+    await expect(form.errorDe('Fecha inicio')).toHaveText('No puede ser posterior a «Fecha fin».');
+    await expect(form.errorDe('Kilometraje vehículo')).toHaveText('Tiene que ser mayor que 0.');
     await expect(page).toHaveURL(/\/servicios-reparadores\/nueva$/);
+    expect(escrituras).toEqual([]);
+
+    // Al corregir una de las fechas se van los dos errores.
+    await form.elegirFechaHora('Fecha fin', { anio, mes, dia: 10, hora: 10, minuto: 0 });
+    await expect(form.errorDe('Fecha fin')).toHaveCount(0);
+    await expect(form.errorDe('Fecha inicio')).toHaveCount(0);
+    await form.completarTexto('Kilometraje vehículo', '1');
+    await form.guardar.click();
+    await expect(notificacion(page, textoGuardado(SERVICIOS, 'cread'))).toBeVisible();
   });
 
   test('editar las fechas de un servicio', async ({ page, apiAdmin }) => {
@@ -271,18 +298,22 @@ test.describe('Mantenimientos y teléfonos: tipos abstractos y enums', () => {
   }) => {
     const PER = entidad('PeriodicidadesMantenimiento');
     const form = new PaginaFormulario(page, PER);
+    const escrituras = form.registrarEscrituras();
     await form.irAlta();
     await expect(form.interruptor('Por defecto')).not.toBeChecked();
     await activar(form.interruptor('Por defecto'));
     await expect(form.interruptor('Por defecto')).toBeChecked();
-    // Sin ningun plazo: la API rechaza con su mensaje.
+    // Sin ningun plazo: la regla x-simaveh-al-menos-uno del contrato, en el primero de sus campos.
     await form.guardar.click();
-    await expect(form.errorGuardar).toContainText('La periodicidad tiene que indicar kilometros o un plazo de tiempo');
+    await expect(form.errorDe('Kilómetros')).toHaveText('Completá al menos uno: Kilómetros, Días, Meses o Años.');
+    await expect(form.errorGuardar).toHaveCount(0);
 
-    // Minimo del contrato en la interfaz no aplica (Int32), pero > 0 lo valida la API.
+    // Un plazo cargado cumple la regla, pero tiene que ser mayor que 0 (exclusiveMinimum del contrato).
     await form.completarTexto('Meses', '0');
     await form.guardar.click();
-    await expect(form.errorGuardar).toBeVisible();
+    await expect(form.errorDe('Kilómetros')).toHaveCount(0);
+    await expect(form.errorDe('Meses')).toHaveText('Tiene que ser mayor que 0.');
+    expect(escrituras).toEqual([]);
 
     await form.completarTexto('Meses', '6');
     await form.completarTexto('Kilómetros', '7500');
