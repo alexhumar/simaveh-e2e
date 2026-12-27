@@ -49,7 +49,7 @@ Las demas asignaciones (23 colecciones y 38 relaciones simples) se probaron por 
 
 - **Componente**: API (manejo de la violacion de clave foranea al borrar).
 - **Detectado en**: API 0.12.0 / UI 0.7.0, tests e2e 0.1.0.
-- **Estado**: Corregido en API 0.12.1 (tests e2e 0.2.0). Cuando la base rechaza un cambio por una clave foranea, el middleware de excepciones responde 409 con "El registro está relacionado con otros datos: primero hay que quitar o reasignar esas relaciones.". Test de la API: `ErroresTests.ViolacionDeClaveForanea_Responde409ConElMensaje`.
+- **Estado**: Corregido en API 0.12.1 (tests e2e 0.2.0). Cuando la base rechaza un cambio por una clave foranea, el middleware de excepciones responde 409 con "El registro está relacionado con otros datos: primero hay que quitar o reasignar esas relaciones.". Test de la API: `ErroresTests.ViolacionDeClaveForanea_Responde409ConElMensaje`. Desde la API 0.17.0 la API lo verifica antes de borrar y el mensaje dice qué lo bloquea ("No se puede borrar porque está relacionado con: grupos de modelo. ...").
 - **Reproducir**: como Administrador, eliminar una marca que tiene un grupo de modelo. Por API: `DELETE /simaveh/Marcas(k)`.
 - **Esperado**: un 4xx (por ejemplo 409) con un mensaje que explique que el registro esta en uso.
 - **Obtenido**: 500 con "Se produjo un error inesperado...". El registro no se borra.
