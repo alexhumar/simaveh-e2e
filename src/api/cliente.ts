@@ -34,7 +34,10 @@ export interface AltaCuenta {
 export const claveOData = (clave: Clave) =>
   typeof clave === 'number' ? String(clave) : `'${clave.replace(/'/g, "''")}'`;
 
-const enlace = (set: string, clave: Clave) => ({ '@odata.id': `${RAIZ_ODATA}${set}(${claveOData(clave)})` });
+/** URL absoluta de una entidad: la de `@odata.id` en los `$ref` y la de `Nav@odata.bind` en los cuerpos. */
+export const urlEntidad = (set: string, clave: Clave) => `${RAIZ_ODATA}${set}(${claveOData(clave)})`;
+
+const enlace = (set: string, clave: Clave) => ({ '@odata.id': urlEntidad(set, clave) });
 
 async function exigir(respuesta: APIResponse, operacion: string): Promise<APIResponse> {
   if (!respuesta.ok()) {

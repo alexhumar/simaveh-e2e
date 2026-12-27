@@ -6,11 +6,28 @@ import { activar } from '../../../src/paginas/controles';
 import { PaginaFormulario } from '../../../src/paginas/formulario';
 
 // Reglas del dominio que dependen de una relacion (API 0.19.0): las controla la API al guardar (tambien al asignar la
-// relacion por $ref), y el formulario muestra su mensaje. El contrato no las publica: dependen de relaciones.
+// relacion por $ref, y desde la 0.20.0 en el alta, con las relaciones en el mismo pedido), y el formulario muestra su
+// mensaje. El contrato no las publica: dependen de relaciones.
 const TIPOS_CAMBIO = entidad('TiposCambio');
 const PERIODICIDADES = entidad('PeriodicidadesMantenimiento');
 
 test.describe('Reglas del dominio', () => {
+  test('tipo de cambio: en el alta, la misma moneda como origen y destino no crea nada', async ({ page, apiAdmin }) => {
+    // Coeficiente entero y unico, para encontrarlo (los tests corren en paralelo).
+    const coeficiente = 100000 + Math.floor(Math.random() * 900000);
+    const form = new PaginaFormulario(page, TIPOS_CAMBIO);
+    await form.irAlta();
+    await form.completarTexto('Coeficiente cambio', String(coeficiente));
+    await form.elegirFechaHora('Fecha', { anio: 2026, mes: 3, dia: 1, hora: 12, minuto: 0 });
+    await form.elegirRelacion('Moneda origen', 'Euro', 'EUR');
+    await form.elegirRelacion('Moneda destino', 'Euro', 'EUR');
+    await form.guardar.click();
+
+    await expect(form.errorGuardar).toContainText('La moneda de destino tiene que ser distinta de la de origen.');
+    await expect(page).toHaveURL(/\/tipos-cambio\/nueva$/);
+    expect(await apiAdmin.contar('TiposCambio', `CoeficienteCambio eq ${coeficiente}`)).toBe(0);
+  });
+
   test('tipo de cambio: la misma moneda como origen y destino se rechaza al asignarla', async ({ page, apiAdmin }) => {
     const tipoCambio = await apiAdmin.crear('TiposCambio', {
       CoeficienteCambio: 1.08,

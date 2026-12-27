@@ -1,4 +1,5 @@
 import { expect, test } from '../../../src/fixtures';
+import { urlEntidad } from '../../../src/api/cliente';
 import { crearGrupoModelo, crearMarca } from '../../../src/api/fabricas';
 import { unico } from '../../../src/datos';
 import { entidad, textoGuardado } from '../../../src/entidades';
@@ -8,11 +9,7 @@ import { PaginaFormulario } from '../../../src/paginas/formulario';
 
 const GRUPOS = entidad('GruposModelo');
 
-const rechazarMarca = (body: string) => ({
-  status: 400,
-  contentType: 'application/json',
-  body: JSON.stringify([body]),
-});
+const MARCA_INEXISTENTE = "El enlace de 'Marca' apunta a un registro que no existe.";
 
 // Relacion simple (Grupo de modelo -> Marca) con el selector de busqueda remota.
 test.describe('Grupos de modelo: relación simple', () => {
@@ -24,8 +21,16 @@ test.describe('Grupos de modelo: relación simple', () => {
     await form.completarTexto('Nombre', nombre);
     // Busca en la API mientras se escribe (busqueda parcial y sin distinguir mayusculas).
     await form.elegirRelacion('Marca', String(marca.Nombre), String(marca.Nombre).slice(4).toLowerCase());
+    const escrituras = form.registrarEscrituras();
+    // Un solo pedido: la marca va en el cuerpo del alta como enlace (API 0.20.0), sin un $ref aparte.
+    const alta = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/simaveh/GruposModelo'));
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(GRUPOS, 'cread'))).toBeVisible();
+    expect((await alta).postDataJSON()).toMatchObject({
+      Nombre: nombre,
+      'Marca@odata.bind': expect.stringMatching(new RegExp(`/simaveh/Marcas\\(${marca.Id}\\)$`)),
+    });
+    expect(escrituras).toHaveLength(1);
 
     const detalle = new PaginaDetalle(page, GRUPOS);
     await expect(detalle.titulo).toHaveText(nombre);
@@ -80,47 +85,58 @@ test.describe('Grupos de modelo: relación simple', () => {
     await expect(form.combobox('Marca')).toHaveValue('');
   });
 
-  test('si falla una relación después del alta, va a la edición del registro creado con un aviso', async ({
-    page,
-    apiAdmin,
-  }) => {
+  // Altas y ediciones atomicas (API 0.20.0): si la relacion no se puede asignar, no se guarda nada.
+  test('si la marca elegida ya no existe, el alta no crea nada y muestra el error', async ({ page, apiAdmin }) => {
     const marca = await crearMarca(apiAdmin);
     const nombre = unico('Grupo');
-    await page.route('**/simaveh/GruposModelo(*)/Marca/$ref', (route) =>
-      route.fulfill(rechazarMarca('Marca rechazada (e2e).')),
-    );
     const form = new PaginaFormulario(page, GRUPOS);
     await form.irAlta();
     await form.completarTexto('Nombre', nombre);
     await form.elegirRelacion('Marca', String(marca.Nombre));
+    // Otro la borra mientras tanto.
+    await apiAdmin.borrar('Marcas', marca.Id);
     await form.guardar.click();
 
-    const aviso = notificacion(page, 'Grupo de modelo guardado');
-    await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText('No se pudo asignar: Marca.');
-    await expect(page).toHaveURL(/\/grupos-modelo\/\d+\/editar$/);
-    await expect(form.titulo).toHaveText('Editar grupo de modelo');
-    // El registro quedo creado, una sola vez.
-    expect(await apiAdmin.contar('GruposModelo', `Nombre eq '${nombre}'`)).toBe(1);
+    await expect(form.errorGuardar).toContainText(MARCA_INEXISTENTE);
+    await expect(page).toHaveURL(/\/grupos-modelo\/nueva$/);
+    await expect(form.formulario.getByRole('alert').filter({ hasText: 'Relaciones sin asignar' })).toHaveCount(0);
+    expect(await apiAdmin.contar('GruposModelo', `Nombre eq '${nombre}'`)).toBe(0);
   });
 
-  test('si falla una relación al editar, se queda en el formulario con "Relaciones sin asignar"', async ({
-    page,
-    apiAdmin,
-  }) => {
-    const grupo = await crearGrupoModelo(apiAdmin);
+  test('si la marca elegida ya no existe, la edición no cambia nada', async ({ page, apiAdmin }) => {
     const marca = await crearMarca(apiAdmin);
-    await page.route('**/simaveh/GruposModelo(*)/Marca/$ref', (route) =>
-      route.fulfill(rechazarMarca('Marca rechazada (e2e).')),
-    );
+    const grupo = await crearGrupoModelo(apiAdmin, marca.Id);
+    const otra = await crearMarca(apiAdmin);
     const form = new PaginaFormulario(page, GRUPOS);
     await form.irEdicion(grupo.Id);
-    await form.elegirRelacion('Marca', String(marca.Nombre));
+    await form.completarTexto('Nombre', unico('Grupo'));
+    await form.elegirRelacion('Marca', String(otra.Nombre));
+    await apiAdmin.borrar('Marcas', otra.Id);
     await form.guardar.click();
-    await expect(form.formulario.getByRole('alert').filter({ hasText: 'Relaciones sin asignar' })).toContainText(
-      'Marca',
-    );
-    await expect(form.errorGuardar).toContainText('Marca rechazada (e2e).');
+
+    await expect(form.errorGuardar).toContainText(MARCA_INEXISTENTE);
     await expect(page).toHaveURL(new RegExp(`/grupos-modelo/${grupo.Id}/editar$`));
+    // Ni el nombre ni la marca: el cambio es uno solo.
+    const guardado = await apiAdmin.obtener<{ Nombre: string; Marca: { Id: number } }>('GruposModelo', grupo.Id, {
+      $expand: 'Marca',
+    });
+    expect(guardado.Nombre).toBe(grupo.Nombre);
+    expect(guardado.Marca.Id).toBe(marca.Id);
+  });
+
+  test('la API rechaza un enlace a otro tipo de entidad y no crea nada', async ({ apiAdmin }) => {
+    const marca = await crearMarca(apiAdmin);
+    const nombre = unico('Grupo');
+
+    const respuesta = await apiAdmin.crearRespuesta('GruposModelo', {
+      Nombre: nombre,
+      'Marca@odata.bind': urlEntidad('Paises', marca.Id),
+    });
+
+    expect(respuesta.status()).toBe(400);
+    expect(await respuesta.json()).toEqual([
+      "El enlace de 'Marca' no es válido: tiene que ser la URL de una entidad del tipo de la relación (ej. .../Marcas(5)).",
+    ]);
+    expect(await apiAdmin.contar('GruposModelo', `Nombre eq '${nombre}'`)).toBe(0);
   });
 });
