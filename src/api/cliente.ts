@@ -116,6 +116,11 @@ export class ApiSimaveh {
     return (await r.json()) as T & { Id: Clave };
   }
 
+  /** `POST` sin exigir exito: para verificar el codigo y los mensajes de un rechazo. */
+  async crearRespuesta(set: string, datos: Registro): Promise<APIResponse> {
+    return this.contexto.post(`/simaveh/${set}`, { data: datos });
+  }
+
   /** Alta desde el padre: `POST /Padre(k)/Navegacion`. */
   async crearDesde<T extends Registro = Registro>(
     setPadre: string,
