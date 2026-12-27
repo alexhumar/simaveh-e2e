@@ -38,7 +38,13 @@ test.describe('Inicio de sesión', () => {
     await expect(page).toHaveURL(/\/$/);
     const inicio = new PaginaInicio(page);
     await expect(inicio.saludo).toHaveText(`Hola, ${CUENTA_ADMIN.usuario}.`);
-    expect(await sesionGuardada(page)).toMatchObject({ token: expect.any(String), expiraEn: expect.any(String) });
+    expect(await sesionGuardada(page)).toMatchObject({
+      token: expect.any(String),
+      expiraEn: expect.any(String),
+      tokenRefresco: expect.any(String),
+      tokenRefrescoExpiraEn: expect.any(String),
+      cuentaId: expect.any(Number),
+    });
 
     // La sesion sobrevive a recargar la pagina.
     await page.reload();
@@ -69,10 +75,19 @@ test.describe('Inicio de sesión', () => {
     await expect(page).toHaveURL(/\/marcas$/);
   });
 
-  test('una sesión vencida se descarta sin consultar a la API', async ({ page }) => {
+  test('una sesión con el token de refresco vencido se descarta sin consultar a la API', async ({ page }) => {
     await page.goto('/login');
     await page.evaluate(() =>
-      localStorage.setItem('simaveh.sesion', JSON.stringify({ token: 'vencido', expiraEn: '2000-01-01T00:00:00Z' })),
+      localStorage.setItem(
+        'simaveh.sesion',
+        JSON.stringify({
+          token: 'vencido',
+          expiraEn: '2000-01-01T00:00:00Z',
+          tokenRefresco: 'vencido',
+          tokenRefrescoExpiraEn: '2000-01-01T00:00:00Z',
+          cuentaId: 1,
+        }),
+      ),
     );
     let consultoMe = false;
     page.on('request', (r) => {

@@ -28,7 +28,7 @@ export const SESION_ADMIN = path.join(DIR_AUTH, 'admin.json');
 export const SESION_USUARIO = path.join(DIR_AUTH, 'usuario.json');
 export const DATOS_BASE = path.join(DIR_AUTH, 'datos-base.json');
 
-/** Clave del localStorage donde el front guarda la sesion (simaveh-ui/src/auth/session.ts). */
+/** Clave del localStorage donde el front guarda la sesion (simaveh-ui/src/core/auth/session.ts). */
 export const CLAVE_SESION = 'simaveh.sesion';
 
 /** Cuenta inicial que crea la API en una base vacia. La suite no le cambia la contraseña. */
