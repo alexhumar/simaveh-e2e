@@ -4,10 +4,12 @@ import { RAIZ_ODATA, URL_API } from '../entorno';
 export type Registro = Record<string, unknown>;
 export type Clave = number | string;
 
-/** Respuesta de `POST /auth/login` y `POST /auth/cambiar-password`. */
+/** Respuesta de `POST /auth/login`, `POST /auth/refrescar` y `POST /auth/cambiar-password`. */
 export interface RespuestaLogin {
   token: string;
   expiraEn: string;
+  tokenRefresco: string;
+  tokenRefrescoExpiraEn: string;
   cuenta: Cuenta;
 }
 
@@ -52,6 +54,20 @@ export async function login(usuario: string, password: string): Promise<Respuest
   try {
     const r = await exigir(await contexto.post('/auth/login', { data: { usuario, password } }), `Login de ${usuario}`);
     return (await r.json()) as RespuestaLogin;
+  } finally {
+    await contexto.dispose();
+  }
+}
+
+/**
+ * `POST /auth/refrescar` directo contra la API (anonimo), sin exigir que sea exitoso: el codigo HTTP y, si se renovo,
+ * la sesion nueva.
+ */
+export async function refrescar(tokenRefresco: string): Promise<{ status: number; sesion?: RespuestaLogin }> {
+  const contexto = await request.newContext({ baseURL: URL_API });
+  try {
+    const r = await contexto.post('/auth/refrescar', { data: { tokenRefresco } });
+    return r.ok() ? { status: r.status(), sesion: (await r.json()) as RespuestaLogin } : { status: r.status() };
   } finally {
     await contexto.dispose();
   }
