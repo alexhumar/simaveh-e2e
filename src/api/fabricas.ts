@@ -1,4 +1,4 @@
-import { entero, isoArgentina, patente, unico } from '../datos';
+import { chasis, dni, isoArgentina, patente, telefono as numeroTelefono, unico } from '../datos';
 import type { ApiSimaveh, Clave, Registro } from './cliente';
 
 /**
@@ -78,7 +78,7 @@ export async function crearAutomovil(
 ) {
   const auto = await api.crear('Automoviles', {
     Patente: patente(),
-    NumeroChasis: `CH${entero(100000, 999999)}`,
+    NumeroChasis: chasis(),
     AnioFabricacion: 2020,
     Kilometraje: 10000,
     CodigoColorPintura: null,
@@ -155,7 +155,7 @@ export async function crearReparador(api: ApiSimaveh, apellido = unico('Reparado
   return api.crear('Reparadores', {
     Nombre: 'Rubén',
     Apellido: apellido,
-    NumeroDocumento: String(entero(20000000, 45000000)),
+    NumeroDocumento: dni(),
   });
 }
 
@@ -163,7 +163,7 @@ export async function crearUsuarioDominio(api: ApiSimaveh, apellido = unico('Per
   return api.crear('Usuarios', {
     Nombre: 'Paula',
     Apellido: apellido,
-    NumeroDocumento: String(entero(20000000, 45000000)),
+    NumeroDocumento: dni(),
   });
 }
 
@@ -319,7 +319,7 @@ export async function crearDatosBase(admin: ApiSimaveh, usuario: ApiSimaveh): Pr
     { set: 'Repuestos', id: repuesto.Id },
   );
   await usuario.asignar('Mantenimientos', mantenimiento.Id, 'Reparador', 'Reparadores', reparador.Id);
-  const telefono = await usuario.crearDesde('Usuarios', usuarioPersonaId, 'Telefonos', { Numero: 1144445555 });
+  const telefono = await usuario.crearDesde('Usuarios', usuarioPersonaId, 'Telefonos', { Numero: numeroTelefono() });
   await usuario.asignar(
     'Telefonos',
     telefono.Id,

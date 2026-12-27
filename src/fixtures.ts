@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { ApiSimaveh, type Cuenta, type RespuestaLogin } from './api/cliente';
 import type { DatosBase } from './api/fabricas';
 import { crearUsuarioDominio } from './api/fabricas';
-import { unico } from './datos';
+import { dni, unico } from './datos';
 import { CUENTA_ADMIN, CUENTA_USUARIO, DATOS_BASE, PASSWORD_E2E } from './entorno';
 
 /** Cuenta descartable creada por un test, con su sesion ya iniciada (y la contraseña ya cambiada). */
@@ -71,7 +71,7 @@ export const test = base.extend<FixturesDeTest, FixturesDeWorker>({
         rol,
         usuarioId,
         nuevoUsuario:
-          rol === 'Usuario' ? { nombre: 'Carla', apellido: unico('Titular'), numeroDocumento: '27123456' } : undefined,
+          rol === 'Usuario' ? { nombre: 'Carla', apellido: unico('Titular'), numeroDocumento: dni() } : undefined,
       });
       let api = await ApiSimaveh.conCuenta(usuario, inicial);
       let password = inicial;

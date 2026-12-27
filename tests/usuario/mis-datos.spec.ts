@@ -1,7 +1,7 @@
 import { expect, test } from '../../src/fixtures';
 import { crearAutomovil, crearServicio } from '../../src/api/fabricas';
 import { CUENTA_USUARIO } from '../../src/entorno';
-import { entero, fechaCorta, hoy, patente } from '../../src/datos';
+import { chasis, entero, fechaCorta, hoy, patente } from '../../src/datos';
 import { entidad, textoGuardado } from '../../src/entidades';
 import { idDelDetalle, notificacion } from '../../src/paginas/controles';
 import { PaginaDetalle } from '../../src/paginas/detalle';
@@ -25,7 +25,7 @@ test.describe('Rol Usuario: sus datos', () => {
     await form.completarTexto('Kilometraje', '5000');
     await form.completarTexto('Año fabricación', '2021');
     await form.completarTexto('Patente', nueva);
-    await form.completarTexto('Número chasis', `CH${entero(100000, 999999)}`);
+    await form.completarTexto('Número chasis', chasis());
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(AUTOS, 'cread'))).toBeVisible();
     const id = await idDelDetalle(page, AUTOS.slug);
