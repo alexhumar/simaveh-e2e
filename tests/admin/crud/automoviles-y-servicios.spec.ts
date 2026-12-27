@@ -91,6 +91,18 @@ test.describe('Automóviles (Administrador)', () => {
     await expect(page).toHaveURL(/\/automoviles\/nueva$/);
     expect(escrituras).toEqual([]);
   });
+
+  test('un automóvil con servicios no se borra: la API responde 409 y dice qué lo bloquea', async ({ apiAdmin }) => {
+    // La relacion es con Vehiculo, el tipo base del automovil (API 0.17.0).
+    const auto = await crearAutomovil(apiAdmin);
+    await crearServicio(apiAdmin, auto.Id);
+    const respuesta = await apiAdmin.borrarRespuesta('Automoviles', auto.Id);
+    expect(respuesta.status()).toBe(409);
+    expect(await respuesta.json()).toEqual([
+      'No se puede borrar porque está relacionado con: servicios de reparadores. Primero hay que quitar o reasignar esas relaciones.',
+    ]);
+    expect((await apiAdmin.obtenerRespuesta('Automoviles', auto.Id)).status()).toBe(200);
+  });
 });
 
 test.describe('Servicios de reparadores (Administrador)', () => {
