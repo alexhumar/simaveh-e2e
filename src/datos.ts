@@ -16,6 +16,15 @@ const letra = () => LETRAS[entero(0, LETRAS.length - 1)];
 /** Patente Mercosur aleatoria: "AB123CD" (el front la muestra como "AB 123 CD"). */
 export const patente = () => `${letra()}${letra()}${entero(100, 999)}${letra()}${letra()}`;
 
+/** Numero de chasis unico (la API no deja repetirlo desde la 0.18.0): "CHK3X9A0Q". */
+export const chasis = () => `CH${sello().toUpperCase()}`;
+
+/** Numero de DNI aleatorio (8 digitos): la API no deja repetir el documento de un usuario desde la 0.18.0. */
+export const dni = () => String(entero(20000000, 45000000));
+
+/** Telefono con prefijo y separadores, como lo acepta la API desde la 0.18.0: "+54 11 4321-8765". */
+export const telefono = () => `+54 11 ${entero(4000, 4999)}-${entero(1000, 9999)}`;
+
 /** Fecha ISO 8601 con la zona horaria de Argentina, como la manda el front: 2026-11-27T19:00:00-03:00. */
 export function isoArgentina(anio: number, mes: number, dia: number, hora = 10, minuto = 0): string {
   const p = (n: number) => String(n).padStart(2, '0');

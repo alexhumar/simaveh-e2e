@@ -1,7 +1,7 @@
 import { expect, test } from '../../../src/fixtures';
 import { crearAutomovil, crearServicio } from '../../../src/api/fabricas';
 import { CUENTA_USUARIO } from '../../../src/entorno';
-import { entero, fechaCorta, hoy, patente } from '../../../src/datos';
+import { chasis, fechaCorta, hoy, patente, telefono } from '../../../src/datos';
 import { entidad, textoGuardado } from '../../../src/entidades';
 import { activar, idDelDetalle, notificacion } from '../../../src/paginas/controles';
 import { PaginaDetalle } from '../../../src/paginas/detalle';
@@ -29,7 +29,7 @@ test.describe('Automóviles (Administrador)', () => {
     // Al salir del campo, el kilometraje toma el separador de miles y el año no.
     await expect(form.texto('Kilometraje')).toHaveValue('12.345,5');
     await expect(form.texto('Año fabricación')).toHaveValue('2019');
-    await form.completarTexto('Número chasis', `CH${entero(100000, 999999)}`);
+    await form.completarTexto('Número chasis', chasis());
     await form.elegirRelacion('Modelo vehículo', datosBase.modeloNombre);
     await form.elegirRelacion('Usuario', PERSONA, CUENTA_USUARIO.persona.apellido);
     await form.guardar.click();
@@ -90,6 +90,18 @@ test.describe('Automóviles (Administrador)', () => {
     await expect(form.errorGuardar).toHaveCount(0);
     await expect(page).toHaveURL(/\/automoviles\/nueva$/);
     expect(escrituras).toEqual([]);
+  });
+
+  test('un automóvil con servicios no se borra: la API responde 409 y dice qué lo bloquea', async ({ apiAdmin }) => {
+    // La relacion es con Vehiculo, el tipo base del automovil (API 0.17.0).
+    const auto = await crearAutomovil(apiAdmin);
+    await crearServicio(apiAdmin, auto.Id);
+    const respuesta = await apiAdmin.borrarRespuesta('Automoviles', auto.Id);
+    expect(respuesta.status()).toBe(409);
+    expect(await respuesta.json()).toEqual([
+      'No se puede borrar porque está relacionado con: servicios de reparadores. Primero hay que quitar o reasignar esas relaciones.',
+    ]);
+    expect((await apiAdmin.obtenerRespuesta('Automoviles', auto.Id)).status()).toBe(200);
   });
 });
 
@@ -251,7 +263,8 @@ test.describe('Mantenimientos y teléfonos: tipos abstractos y enums', () => {
 
   test('teléfono con persona abstracta: reparador y después usuario', async ({ page, datosBase }) => {
     const TEL = entidad('Telefonos');
-    const numero = String(entero(1100000000, 1199999999));
+    // Texto con prefijo y separadores desde la API 0.18.0: se muestra tal cual.
+    const numero = telefono();
     const form = new PaginaFormulario(page, TEL);
     await form.irAlta();
     await form.completarTexto('Número', numero);
@@ -265,7 +278,7 @@ test.describe('Mantenimientos y teléfonos: tipos abstractos y enums', () => {
     await form.guardar.click();
     await expect(notificacion(page, textoGuardado(TEL, 'cread'))).toBeVisible();
     const detalle = new PaginaDetalle(page, TEL);
-    await expect(detalle.titulo).toHaveText(new Intl.NumberFormat('es-AR').format(Number(numero)));
+    await expect(detalle.titulo).toHaveText(numero);
     await expect(detalle.valor('Persona')).toHaveAttribute('href', `/reparadores/${datosBase.reparadorId}`);
 
     await detalle.editar.click();

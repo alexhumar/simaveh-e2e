@@ -8,9 +8,9 @@ import { PaginaFormulario } from '../../../src/paginas/formulario';
 import { PaginaListado } from '../../../src/paginas/listado';
 
 const MARCAS = entidad('Marcas');
-// MensajesApi.RegistroEnUso de la API (409 al borrar un registro referenciado).
+// MensajesApi.BorradoConRelaciones de la API 0.17.0 (409 al borrar un registro referenciado): dice que lo bloquea.
 const MENSAJE_REGISTRO_EN_USO =
-  'El registro está relacionado con otros datos: primero hay que quitar o reasignar esas relaciones.';
+  'No se puede borrar porque está relacionado con: grupos de modelo. Primero hay que quitar o reasignar esas relaciones.';
 
 // Entidad con un campo de texto y una coleccion (Categorías) que se agrega y quita desde el detalle.
 test.describe('Marcas: CRUD y colección', () => {
@@ -203,6 +203,7 @@ test.describe('Marcas: CRUD y colección', () => {
   });
 
   // D-003 (specs/defectos.md), corregido en la API 0.12.1: antes respondia 500 "Se produjo un error inesperado".
+  // Desde la API 0.17.0 el mensaje dice que lo bloquea.
   test('la API rechaza borrar una marca referenciada con 409 y explica el motivo', async ({ apiAdmin }) => {
     const marca = await crearMarca(apiAdmin);
     await crearGrupoModelo(apiAdmin, marca.Id);

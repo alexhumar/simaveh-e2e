@@ -4,10 +4,12 @@ import { RAIZ_ODATA, URL_API } from '../entorno';
 export type Registro = Record<string, unknown>;
 export type Clave = number | string;
 
-/** Respuesta de `POST /auth/login` y `POST /auth/cambiar-password`. */
+/** Respuesta de `POST /auth/login`, `POST /auth/refrescar` y `POST /auth/cambiar-password`. */
 export interface RespuestaLogin {
   token: string;
   expiraEn: string;
+  tokenRefresco: string;
+  tokenRefrescoExpiraEn: string;
   cuenta: Cuenta;
 }
 
@@ -34,7 +36,10 @@ export interface AltaCuenta {
 export const claveOData = (clave: Clave) =>
   typeof clave === 'number' ? String(clave) : `'${clave.replace(/'/g, "''")}'`;
 
-const enlace = (set: string, clave: Clave) => ({ '@odata.id': `${RAIZ_ODATA}${set}(${claveOData(clave)})` });
+/** URL absoluta de una entidad: la de `@odata.id` en los `$ref` y la de `Nav@odata.bind` en los cuerpos. */
+export const urlEntidad = (set: string, clave: Clave) => `${RAIZ_ODATA}${set}(${claveOData(clave)})`;
+
+const enlace = (set: string, clave: Clave) => ({ '@odata.id': urlEntidad(set, clave) });
 
 async function exigir(respuesta: APIResponse, operacion: string): Promise<APIResponse> {
   if (!respuesta.ok()) {
@@ -49,6 +54,20 @@ export async function login(usuario: string, password: string): Promise<Respuest
   try {
     const r = await exigir(await contexto.post('/auth/login', { data: { usuario, password } }), `Login de ${usuario}`);
     return (await r.json()) as RespuestaLogin;
+  } finally {
+    await contexto.dispose();
+  }
+}
+
+/**
+ * `POST /auth/refrescar` directo contra la API (anonimo), sin exigir que sea exitoso: el codigo HTTP y, si se renovo,
+ * la sesion nueva.
+ */
+export async function refrescar(tokenRefresco: string): Promise<{ status: number; sesion?: RespuestaLogin }> {
+  const contexto = await request.newContext({ baseURL: URL_API });
+  try {
+    const r = await contexto.post('/auth/refrescar', { data: { tokenRefresco } });
+    return r.ok() ? { status: r.status(), sesion: (await r.json()) as RespuestaLogin } : { status: r.status() };
   } finally {
     await contexto.dispose();
   }
@@ -114,6 +133,11 @@ export class ApiSimaveh {
   async crear<T extends Registro = Registro>(set: string, datos: Registro): Promise<T & { Id: Clave }> {
     const r = await exigir(await this.contexto.post(`/simaveh/${set}`, { data: datos }), `POST ${set}`);
     return (await r.json()) as T & { Id: Clave };
+  }
+
+  /** `POST` sin exigir exito: para verificar el codigo y los mensajes de un rechazo. */
+  async crearRespuesta(set: string, datos: Registro): Promise<APIResponse> {
+    return this.contexto.post(`/simaveh/${set}`, { data: datos });
   }
 
   /** Alta desde el padre: `POST /Padre(k)/Navegacion`. */

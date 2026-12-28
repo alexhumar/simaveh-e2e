@@ -24,11 +24,12 @@ Mientras se escribe, `E2E_REUSAR_ENTORNO=1 npx playwright test <archivo>` evita 
 
 ## Estructura
 
-- `playwright.config.ts`: proyectos `versiones` → `setup` → `sin-sesion`, `admin`, `usuario` (cada uno toma su carpeta de `tests/` y su `storageState`).
+- `playwright.config.ts`: proyectos `versiones` → `setup` → `sin-sesion`, `admin`, `usuario` (cada uno toma su carpeta de `tests/` y su `storageState`), y `admin-escrituras` (`tests/admin/crud/escrituras.spec.ts`) despues de `admin`: escribe catalogos que los tests de listado usan como datos estables. Si falla un test de `admin`, Playwright no lo corre.
 - `src/entorno.ts`: puertos, URLs, rutas y cuentas e2e. `src/versiones.ts`: lectura y verificacion de la compatibilidad de versiones.
 - `specs/`: defectos encontrados y versionado de la suite.
 - `src/api/cliente.ts`: `ApiSimaveh`, cliente OData/auth para **preparar** datos. `src/api/fabricas.ts`: creacion de entidades con sus dependencias y los datos base del setup.
 - `src/fixtures.ts`: `apiAdmin`, `apiUsuario`, `datosBase` y `crearCuenta` (cuenta descartable con sesion propia, se borra al terminar).
+- `src/escrituras.ts`: datos del CRUD guiado por datos (`tests/admin/crud/escrituras.spec.ts`): alta, edicion y baja por la UI de cada entidad sin un test de escritura propio.
 - `src/entidades.ts`: catalogo de las 33 entidades (set, slug, singular/plural, genero, grupo del menu). Debe coincidir con `simaveh-ui/src/entities/config.ts` y `specs/09`.
 - `src/paginas/`: page objects (login, layout, listado, detalle, formulario, cuentas, inicio) y `controles.ts` con la interaccion de los componentes de Angular Material.
 
@@ -54,5 +55,5 @@ Mientras se escribe, `E2E_REUSAR_ENTORNO=1 npx playwright test <archivo>` evita 
 
 1. Actualizar `ENTIDADES` en `src/entidades.ts` (y `GRUPOS_MENU` si cambia el menu). El smoke y los tests de menu la toman solos.
 2. Si no viene sembrada, agregar su creacion a `crearDatosBase` (`src/api/fabricas.ts`) para que el smoke tenga un registro.
-3. Si tiene un tipo de campo o relacion nuevo, agregarle un CRUD en `tests/admin/crud/`.
+3. Si se puede escribir, agregar su caso en `CASOS_ESCRITURA` (`src/escrituras.ts`): campos del alta y de la edicion, y una relacion simple si tiene. Si tiene un tipo de campo o una regla nuevos, ademas un test propio en `tests/admin/crud/`; si ese test ya hace alta, edicion y baja, la entidad va en `CON_TEST_PROPIO` en lugar de tener caso. `escrituras.spec.ts` falla si una entidad que se puede escribir no esta en ninguna de las dos listas.
 4. Si la puede gestionar el rol Usuario, revisar `MIS_DATOS` y `tests/usuario/`.
