@@ -51,6 +51,10 @@ const api = spawn('dotnet', [path.join(salida, 'SiMaVeh.Api.dll')], {
     ConnectionStrings__DefaultConnection: `Host=localhost;Port=${puertoDb};Database=simaveh;Username=simaveh-usr;Password=simaveh`,
     // La suite inicia sesion muchas veces: el limite real (10 por minuto por IP) la frenaria.
     LimiteLogin__Intentos: '100000',
+    // Las sesiones compartidas de "setup" (admin y usuario) las usan muchos contextos a la vez con el mismo token de
+    // refresco: si el de acceso venciera durante la suite, renovarlas en paralelo cortaria la sesion (el reuso de un
+    // token ya canjeado revoca la cadena). Los tests de renovacion simulan el vencimiento en el localStorage.
+    Jwt__MinutosExpiracion: '240',
   },
 });
 

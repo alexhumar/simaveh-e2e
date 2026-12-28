@@ -15,6 +15,8 @@ export interface Entidad {
   claveTexto?: boolean;
   /** Sin campos de texto: el listado busca solo por Id ("Buscar por Id..."). */
   soloBusquedaPorId?: boolean;
+  /** Catalogo calculado de solo lectura (API 0.19.0): nadie lo crea, edita ni borra, ni el Administrador. */
+  soloLectura?: boolean;
 }
 
 export const GRUPOS_MENU = [
@@ -34,7 +36,7 @@ const e = (
   singular: string,
   plural: string,
   grupo: GrupoMenu,
-  opciones: { femenino?: boolean; claveTexto?: boolean; soloBusquedaPorId?: boolean } = {},
+  opciones: { femenino?: boolean; claveTexto?: boolean; soloBusquedaPorId?: boolean; soloLectura?: boolean } = {},
 ): Entidad => ({
   set,
   slug: set.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
@@ -44,6 +46,7 @@ const e = (
   femenino: opciones.femenino ?? false,
   claveTexto: opciones.claveTexto,
   soloBusquedaPorId: opciones.soloBusquedaPorId,
+  soloLectura: opciones.soloLectura,
 });
 
 export const ENTIDADES: Entidad[] = [
@@ -52,7 +55,10 @@ export const ENTIDADES: Entidad[] = [
   e('GruposModelo', 'Grupo de modelo', 'Grupos de modelo', 'Vehículos'),
   e('Marcas', 'Marca', 'Marcas', 'Vehículos', { femenino: true }),
   e('CategoriasMarca', 'Categoría de marca', 'Categorías de marca', 'Vehículos', { femenino: true }),
-  e('EquipamientosAirbags', 'Equipamiento de airbags', 'Equipamientos de airbags', 'Vehículos', { claveTexto: true }),
+  e('EquipamientosAirbags', 'Equipamiento de airbags', 'Equipamientos de airbags', 'Vehículos', {
+    claveTexto: true,
+    soloLectura: true,
+  }),
   e('Mantenimientos', 'Mantenimiento', 'Mantenimientos', 'Mantenimiento', { soloBusquedaPorId: true }),
   e('ServiciosReparadores', 'Servicio de reparador', 'Servicios de reparadores', 'Mantenimiento', {
     soloBusquedaPorId: true,
@@ -73,6 +79,7 @@ export const ENTIDADES: Entidad[] = [
   e('UbicacionesPieza', 'Ubicación de pieza', 'Ubicaciones de pieza', 'Repuestos e insumos', {
     femenino: true,
     claveTexto: true,
+    soloLectura: true,
   }),
   e('Aceites', 'Aceite', 'Aceites', 'Repuestos e insumos'),
   e('Fluidos', 'Fluido', 'Fluidos', 'Repuestos e insumos'),

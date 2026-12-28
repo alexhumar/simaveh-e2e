@@ -3,8 +3,8 @@ import { expect, test } from '../../src/fixtures';
 import { entidad, textoNuevo } from '../../src/entidades';
 import { PaginaListado } from '../../src/paginas/listado';
 
-// specs/05-listado.md. Se usan Localidades y Provincias: catalogos sembrados que ningun test modifica, asi los
-// totales y el orden son estables.
+// specs/05-listado.md. Se usan Localidades y Provincias: catalogos sembrados que ningun test del proyecto "admin"
+// modifica (el CRUD guiado por datos, que si los escribe, corre despues), asi los totales y el orden son estables.
 const LOCALIDADES = entidad('Localidades');
 const PROVINCIAS = entidad('Provincias');
 
@@ -71,10 +71,14 @@ test.describe('Listado', () => {
 
   test('un texto numérico busca también por Id', async ({ page }) => {
     const listado = new PaginaListado(page, PROVINCIAS);
-    await listado.ir();
+    await listado.ir('?orden=Id');
     await listado.buscar('5');
-    await expect(listado.filas).toHaveCount(1);
     await expect(listado.filas.first().getByRole('cell').first()).toHaveText('5');
+    // Las demas filas, si las hay, tienen un 5 en el nombre: otros tests crean provincias con nombres unicos, que
+    // pueden llevar digitos.
+    const ids = await listado.columna(0);
+    const nombres = await listado.columna(1);
+    expect(ids.filter((id, i) => id !== '5' && !nombres[i].includes('5'))).toEqual([]);
   });
 
   test('una entidad sin campos de texto propios busca por el texto de sus relaciones', async ({ page, datosBase }) => {
