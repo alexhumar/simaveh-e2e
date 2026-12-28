@@ -74,8 +74,17 @@ export default defineConfig({
     {
       name: 'admin',
       testMatch: /admin\/.*\.spec\.ts/,
+      testIgnore: /escrituras\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], ...OPCIONES_CONTEXTO, storageState: SESION_ADMIN },
       dependencies: ['setup'],
+    },
+    // El CRUD guiado por datos crea y borra registros de catalogos (provincias, localidades, ...) que los tests de
+    // listado usan como datos estables: corre despues de "admin".
+    {
+      name: 'admin-escrituras',
+      testMatch: /admin\/crud\/escrituras\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], ...OPCIONES_CONTEXTO, storageState: SESION_ADMIN },
+      dependencies: ['admin'],
     },
     {
       name: 'usuario',
